@@ -5,6 +5,7 @@
 - Stocks and bank: plans ahead for the day a running deposit pays out.
 - Fixed a running deposit being shown with its profit counted as part of the amount deposited.
 - Menus line up with other fields in Safari.
+- New releases show up on a normal reload instead of waiting for the browser's saved copy to expire.
 
 ## 0.3.0 (31 December 2026)
 
