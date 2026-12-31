@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (31 December 2026)
+
+- Museum page: the cost of every set against its value in points, live listing prices for a chosen
+  number of sets, and points price history.
+- Museum Day test: buying sets 14 to 120 days ahead, for every past year, against the bank.
+- Set items are checked against Torn's live item names, and any mismatch is reported.
+
 ## 0.2.0 (31 December 2026)
 
 - Stocks and bank page: best split of new cash, bank terms with merits and TCI, the value of the

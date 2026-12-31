@@ -52,5 +52,9 @@ export const BANK_RULES = { meritStep: 0.05, maxMerits: 10, tciBonus: 0.1, depos
 // on 2026-12-31, so a best rate outside this range gets a warning instead of silent trust.
 export const EXPECTED_BASE_APR = { low: 0.2, high: 0.65 };
 
+// Extra points paid on Museum Day. Source: Torn City Times, May 2020, and weav3r.dev's museum guide,
+// checked 2026-12-31. Assumed to be the same in every year.
+export const MUSEUM_DAY_BONUS = 0.1;
+
 // Fraction of sale value. Source: wiki.torn.com/wiki/Stock_Market, checked 2026-12-31.
 export const SHARE_SALE_FEE = 0.001;

@@ -6,11 +6,12 @@ import { createCatalogue } from './data/items.js';
 import { loadKey } from './data/settings.js';
 import { h } from './ui/dom.js';
 import { flipsPage } from './ui/flips-page.js';
+import { museumPage } from './ui/museum-page.js';
 import { pricesPage } from './ui/prices-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
 
-const ROUTES = { flips: flipsPage, prices: pricesPage, stocks: stocksPage, settings: settingsPage };
+const ROUTES = { flips: flipsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, settings: settingsPage };
 const page = document.getElementById('page');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });
@@ -49,7 +50,7 @@ async function render() {
     const events = await loadEvents();
     if (!isCurrent()) return;
     page.replaceChildren();
-    ROUTES[name](page, { items, events, getHistory, catalogue, isCurrent, params: new URLSearchParams(query) });
+    ROUTES[name](page, { items, events, getHistory, catalogue, client: torn, isCurrent, params: new URLSearchParams(query) });
   } catch (error) {
     if (!isCurrent()) return;
     page.replaceChildren(h('h1', {}, 'Could not load Torn data'), h('p', { className: 'bad' }, error.message),

@@ -7,18 +7,25 @@ const RESETTLE_DAYS = 2; // the newest days may still change, so they are fetche
 
 const toRow = ({ timestamp, price, circulation }) => ({ day: toDay(timestamp), price, circulation });
 
+// Points have the same history as items, under their own endpoint.
+export const POINTS = 'points';
+const endpoint = (id) => (id === POINTS
+  ? { path: '/market/pointshistory', field: 'pointshistory' }
+  : { path: `/market/${id}/itemhistory`, field: 'itemhistory' });
+
 /** Pages backwards from now to `fromSeconds`, or to the start of the record. */
 async function fetchRows(client, itemId, fromSeconds, nowSeconds) {
   const rows = new Map();
+  const { path, field } = endpoint(itemId);
   let to = nowSeconds;
   for (let page = 0; page < MAX_PAGES; page++) {
     const params = { limit: PAGE_SIZE, sort: 'DESC', to };
     if (fromSeconds) params.from = fromSeconds;
-    const { itemhistory } = await client.request(`/market/${itemId}/itemhistory`, params);
+    const entries = (await client.request(path, params))[field];
     const before = rows.size;
-    for (const entry of itemhistory) rows.set(toDay(entry.timestamp), toRow(entry));
-    if (itemhistory.length < PAGE_SIZE || rows.size === before) break;
-    to = Math.min(...itemhistory.map((entry) => entry.timestamp)) - 1;
+    for (const entry of entries) rows.set(toDay(entry.timestamp), toRow(entry));
+    if (entries.length < PAGE_SIZE || rows.size === before) break;
+    to = Math.min(...entries.map((entry) => entry.timestamp)) - 1;
   }
   return rows;
 }

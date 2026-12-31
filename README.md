@@ -12,8 +12,10 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   marked.
 - **Stocks and bank**: the split between stock blocks and the bank that earns the most in a year,
   and whether another bank merit or the TCI block is worth it.
+- **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
+  they cost at current listings, and whether stocking up for Museum Day has paid off.
 
-Planned: museum sets, containers, travel and underpriced listings.
+Planned: containers, travel and underpriced listings.
 
 It only reads Torn's official API. It never buys, sells, travels or does anything else in the game.
 
