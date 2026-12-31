@@ -9,7 +9,7 @@ import { spareMoney, valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { keepAwake } from './awake.js';
-import { currentTrips, describeBag, hours, refreshTraveller } from './trips.js';
+import { currentTrips, departure, describeBag, hours, refreshTraveller } from './trips.js';
 import { venuePrompt, venueTip } from './venue.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
 
@@ -32,7 +32,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const soonPanel = h('section', { className: 'panel' });
   const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
-  const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight now'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
+  const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
   page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
   let spare;
@@ -63,14 +63,14 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       await refreshTraveller();
       const [best] = await currentTrips(items);
       content = best?.profit > 0
-        ? [h('p', {}, h('strong', {}, `${best.country}: `), `buy ${describeBag(best.bag)}. About ${shortMoney(best.profit)} profit for a ${hours(best.minutes)} round trip, or ${shortMoney(best.perHour)} an hour. Take ${shortMoney(best.cost)}.`),
+        ? [h('p', {}, h('strong', {}, `${best.country}: `), `buy ${describeBag(best.bag)}. About ${shortMoney(best.profit)} profit for a ${hours(best.minutes)} round trip. Take ${shortMoney(best.cost)}.`),
           venueTip(best.sales, 'this trip'),
-          best.thin && h('p', { className: 'warn' }, 'Stock is running low, so it may be gone when you land.')]
+          h('p', { className: departure(best).tone }, departure(best).text)]
         : [h('p', {}, `No flight makes a profit with what is in stock now${settings.cash ? ` and the ${shortMoney(settings.cash)} you have` : ''}.`)];
     } catch (error) {
       content = [h('p', { className: 'muted' }, error.message)];
     }
-    if (isCurrent()) fill(tripPanel, h('h2', {}, 'Best flight now'), content, h('p', {}, h('a', { href: '#/travel' }, 'Compare every country')));
+    if (isCurrent()) fill(tripPanel, h('h2', {}, 'Best flight'), content, h('p', {}, h('a', { href: '#/travel' }, 'Compare every country')));
   })();
 
   const target = `${Math.round(spare.hurdleApr * 100)}% a year`;

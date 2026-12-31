@@ -74,6 +74,14 @@ export const FLY_METHODS = {
   Private: { label: 'Private jet (WLT)', time: 0.5, capacity: 15 },
   Business: { label: 'Business class ticket', time: 0.3, capacity: 15, ticket: 'Business Class Ticket' },
 };
+// How far shelves stray from their usual habits, as multipliers either way. Chosen on public readings
+// from 20-26 December 2026 and checked on 26-31 December: see the README for how it scored.
+export const SHELF_SPREAD = { rateSpread: 2, waitSpread: 1.1, lastSpread: 1.7 };
+export const LEAVE_DELAYS = Array.from({ length: 13 }, (_, i) => i * 15); // minutes: up to three hours
+export const LEAVE_MIN_GAIN = 0.2; // extra chance of stock that makes waiting worth suggesting
+export const GOOD_CHANCE = 0.7;
+export const RESTOCK_FEED_MAX_AGE = 45 * 60; // seconds; older habits are not used to forecast
+
 export const TRAVEL_BOOK_TIME = 0.75; // "Mailing Yourself Abroad" cuts flights by 25%: same sources
 
 // Weapons and armour sell on their individual stats, so an average price says little about them.

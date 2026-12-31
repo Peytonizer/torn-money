@@ -1,8 +1,9 @@
-import { COUNTRIES, FLY_METHODS, SALE_FEES, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
+import { COUNTRIES, FLY_METHODS, GOOD_CHANCE, LEAVE_DELAYS, LEAVE_MIN_GAIN, RESTOCK_FEED_MAX_AGE, SALE_FEES, SHELF_SPREAD, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
 import { maxUnits } from '../core/liquidity.js';
+import { readShelf, stockChances } from '../core/shelf.js';
 import { planTrips } from '../core/travel.js';
 import { torn } from '../api/torn.js';
-import { getForeignStocks, loadTraveller } from '../data/outside.js';
+import { getForeignStocks, getShelfHabits, loadTraveller } from '../data/outside.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 
 /** Takes flight type and capacity from Torn unless the user has set their own. */
@@ -19,8 +20,15 @@ export async function currentTrips(items) {
   const settings = loadSettings();
   const { travel, saleVenue, liquidityCap, cash } = settings;
   const method = FLY_METHODS[travel.method];
+  const now = Date.now() / 1000;
+  const [stocks, habits] = await Promise.all([getForeignStocks(), getShelfHabits()]);
+  const fresh = habits && now - habits.updated < RESTOCK_FEED_MAX_AGE;
   return planTrips({
-    stocks: await getForeignStocks(),
+    stocks, delays: LEAVE_DELAYS, minGain: LEAVE_MIN_GAIN,
+    chances(code, good, minutes) {
+      const shelf = fresh ? readShelf(habits.items[code]?.[good.id], good.quantity, now) : null;
+      return shelf && stockChances(shelf, minutes, SHELF_SPREAD);
+    },
     items: new Map(items.filter((item) => !UNEVEN_TYPES.includes(item.type))
       .map((item) => [item.id, { ...item, limit: maxUnits(item.circulation, liquidityCap) }])),
     countries: COUNTRIES, method,
@@ -30,8 +38,26 @@ export async function currentTrips(items) {
     fee: SALE_FEES[saleVenue].fee,
     ticketPrice: method.ticket ? items.find((item) => item.name === method.ticket)?.marketPrice ?? 0 : 0,
     thinLoads: THIN_STOCK_LOADS,
-    now: Date.now() / 1000,
+    now,
   });
+}
+
+const clock = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' });
+const chance = (value) => `${Math.min(95, Math.max(5, Math.round(value * 20) * 5))}%`; // finer would be false precision
+
+/** When to leave for a trip, in a few words, with how good the odds are. */
+export function departure({ landing, thin }) {
+  if (!landing) return { tone: thin ? 'warn' : '', short: 'No forecast', text: thin ? 'Stock is running low, so it may be gone when you land.' : 'This shelf cannot be forecast now, so check stock again before you leave.' };
+  const { delay, good, backup } = landing;
+  const plan = backup ? ` If it is gone, buy ${backup.name}.` : '';
+  const odds = `about a ${chance(landing.chance)} chance of ${good.name} when you land`;
+  if (delay) {
+    const at = clock.format(Date.now() + delay * 60_000);
+    return { tone: 'warn', short: `Wait until about ${at}`, text: `Wait, and leave about ${at} your time: ${odds}, against ${chance(landing.chanceNow)} if you left now.${plan}`, odds: chance(landing.chance) };
+  }
+  return landing.chance >= GOOD_CHANCE
+    ? { tone: 'good', short: 'Now', text: `Good time to leave: ${odds}.${plan}`, odds: chance(landing.chance) }
+    : { tone: 'warn', short: 'Risky now', text: `Risky: ${odds}, and waiting up to three hours does not clearly help.${plan}`, odds: chance(landing.chance) };
 }
 
 export const hours = (minutes) => {

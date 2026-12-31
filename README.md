@@ -19,7 +19,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   whether another bank merit or the TCI block is worth it, and whether to sell a block for a better one.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
-- **Travel**: what each flight could earn with what is on foreign shelves now, and with full shelves.
+- **Travel**: what each flight could earn, the chance of stock when you land, and when to leave.
 - **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
 It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.
@@ -47,8 +47,9 @@ key with `inventory` and `display`.
 The app runs entirely in your browser. Your key is sent only to `api.torn.com`, in a request header
 rather than a web address. It is forgotten when you close the tab unless you choose to remember it.
 
-Two player-run sites supply data Torn's API does not: [YATA](https://yata.yt) for foreign stock and
-[weav3r.dev](https://weav3r.dev) for bazaar listings. They never receive your key or anything about your
+Three player-run sources supply data Torn's API does not: [YATA](https://yata.yt) for foreign stock and
+[weav3r.dev](https://weav3r.dev) for bazaar listings, and
+[russianrob's feed](https://github.com/russianrob/torn-foreign-restock) on GitHub for restock habits. They never receive your key or anything about your
 account. Like any site, they can see your internet address, and weav3r.dev sees which items are checked.
 
 ## How to read the results
@@ -98,7 +99,13 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 ## How travel and deals work
 
 - Flight times and carry limits come from player guides. Real flights vary by about 3%.
-- Foreign stock changes while you fly. Restocks are not predicted.
+- Shelves sell out, stay empty for a fairly fixed wait, then refill. The app plays that forward from the
+  current stock, each shelf's selling speed and its usual wait, 200 times with varied luck.
+- The settings were chosen on 20-26 December 2026 and checked on 26-31 December, for plushies, flowers and
+  drugs. With standard, airstrip and private flights, stock was there 87-90% of the time when it said to
+  leave now. When it said to wait, waiting found stock 63-87% of the time, against 22-42% for leaving at once.
+- About a third of landings in that check could not be scored, because the feed had no reading then.
+- Many shelves have no forecast at a given moment, and are shown that way.
 - A bazaar deal must beat the cheapest current item market listing as well as the average price.
 - Bazaar sales have no fee, according to players. On 31 December 2026, 38 common items out of 38 paid more
   in a bazaar than on the item market after its 5% fee. The Deals page checks any item live.

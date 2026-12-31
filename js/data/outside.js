@@ -26,6 +26,24 @@ export async function getForeignStocks(fetch = (...args) => globalThis.fetch(...
   return foreign.stocks;
 }
 
+let habits = null;
+
+/**
+ * How fast each foreign shelf sells and how long it stays empty, measured by russianrob's public feed:
+ * {updated, items: {country: {itemId: entry}}}. Null if unavailable, since travel works without it.
+ */
+export async function getShelfHabits(fetch = (...args) => globalThis.fetch(...args)) {
+  if (habits && Date.now() - habits.at < 5 * REUSE_MS) return habits.body;
+  try {
+    const body = await getJson('https://raw.githubusercontent.com/russianrob/torn-foreign-restock/main/restock-model.json', 'The restock feed', fetch);
+    if (!body.items || !body.updated) return null;
+    habits = { at: Date.now(), body };
+    return body;
+  } catch {
+    return null;
+  }
+}
+
 /** The cheapest bazaar listings of one item, from weav3r.dev. */
 export async function getBazaarListings(itemId, fetch = (...args) => globalThis.fetch(...args)) {
   const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}`, 'weav3r.dev, which supplies bazaar listings,', fetch);

@@ -19,11 +19,49 @@ function fillBag(goods, { capacity, cash, ignoreStock }) {
 }
 
 /**
+ * When to leave for one country, and what to buy on landing. A shelf that is empty when you land earns
+ * nothing, so each item counts for its profit times the chance it is there, and the next best item is
+ * the fallback. Waiting is charged for: time on the ground counts towards profit per hour.
+ *
+ * chances(good, minutes[]) gives the chance of stock at each time, or null if it cannot be forecast.
+ * Null if nothing worth buying there can be forecast.
+ */
+export function chooseDeparture({ goods, chances, minutes, delays, capacity, cash, tripCost, minGain }) {
+  const options = goods.filter((good) => good.profit > 0).map((good) => {
+    const units = Math.min(capacity, good.limit, Math.floor(cash / good.cost));
+    const forecast = units > 0 ? chances(good, delays.map((delay) => delay + minutes / 2)) : null;
+    return { ...good, units, chance: forecast };
+  }).filter((good) => good.chance).sort((a, b) => b.units * b.profit - a.units * a.profit);
+  if (!options.length) return null;
+  const plans = delays.map((delay, i) => {
+    let missed = 1; // the chance that everything better was sold out
+    let expected = 0;
+    let main = null;
+    for (const good of options) {
+      const part = missed * good.chance[i] * good.units * good.profit;
+      expected += part;
+      if (!main || part > main.part) main = { good, part };
+      missed *= 1 - good.chance[i];
+    }
+    const { good } = main;
+    return {
+      delay, good, chance: good.chance[i], chanceNow: good.chance[0], anything: 1 - missed,
+      backup: options.find((other) => other !== good && other.chance[i] >= 0.5) ?? null,
+      expected: expected - tripCost, perHour: ((expected - tripCost) / (delay + minutes)) * HOUR,
+    };
+  });
+  const best = plans.reduce((a, b) => (b.perHour > a.perHour ? b : a));
+  // Only worth hanging about for a clearly better chance: small differences are within the error.
+  return best.chance - best.chanceNow >= minGain ? best : plans[0];
+}
+
+/**
  * Every destination, best profit per hour first.
  * stocks: YATA's {code: {update, stocks: [{id, quantity, cost}]}}
+ * chances(code, good, minutes[]) forecasts stock on landing; without it, today's shelves are taken as they are
  * items: Map of id to {name, type, marketPrice, limit}, already without items that cannot be priced
  */
-export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, ticketPrice, thinLoads, now }) {
+export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, ticketPrice, thinLoads, now, chances = () => null, delays = [0], minGain = 0 }) {
   const trips = [];
   for (const country of countries) {
     const shop = stocks[country.code];
@@ -40,10 +78,18 @@ export function planTrips({ stocks, items, countries, method, bookTime, capacity
       return { bag, cost, sales, profit: profit - tripCost, perHour: ((profit - tripCost) / minutes) * HOUR };
     };
     const stocked = result(false);
+    const landing = chooseDeparture({ goods, minutes, delays, capacity, cash, tripCost, minGain, chances: (good, times) => chances(country.code, good, times) });
+    if (landing) {
+      const { good } = landing;
+      Object.assign(stocked, {
+        bag: [good], cost: good.units * good.cost, sales: good.units * good.price,
+        profit: good.units * good.profit - tripCost, perHour: landing.perHour,
+      });
+    }
     trips.push({
       country: country.name, minutes, ageMinutes: Math.max(0, Math.round((now - shop.update) / 60)),
-      ...stocked, full: result(true),
-      thin: stocked.bag.some((good) => good.quantity < good.units * thinLoads),
+      ...stocked, landing, full: result(true),
+      thin: !landing && stocked.bag.some((good) => good.quantity < good.units * thinLoads),
     });
   }
   return trips.sort((a, b) => b.perHour - a.perHour);

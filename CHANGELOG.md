@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (1 January 2027)
+
+- Travel and Today: the chance of stock when you land, whether to leave now or wait, and what to buy if
+  your first choice has gone. Flights are ranked with those chances counted.
+- Restock habits come from russianrob's public feed. Without it, Travel still shows today's shelves.
+
 ## 1.4.0 (31 December 2026)
 
 - My items: what you own, what it is worth, and whether it is a good time to sell, going by today's price
