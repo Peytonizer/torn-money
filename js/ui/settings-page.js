@@ -1,8 +1,8 @@
 import { torn } from '../api/torn.js';
-import { SALE_FEES } from '../config.js';
+import { DEFAULT_SETTINGS, SALE_FEES } from '../config.js';
 import { db } from '../data/db.js';
 import { clearKey, clearSettings, isKeyRemembered, loadKey, loadSettings, saveKey, saveSettings } from '../data/settings.js';
-import { h, select, table } from './dom.js';
+import { fill, h, select, table } from './dom.js';
 
 // Torn's API terms require this table wherever a key is entered (torn.com/api.html).
 const TERMS = [
@@ -12,6 +12,9 @@ const TERMS = [
   ['Key storage and sharing', 'Stored in this browser only, sent only to Torn, not shared'],
   ['Key access level', 'Public. Limited or custom is optional, to fill in your cash, bank merits and shares'],
 ];
+
+// Only these are reset. The position, held flips and key are the user's own data.
+const ASSUMPTIONS = ['hurdleApr', 'saleVenue', 'lookbackYears', 'liquidityCap'];
 
 export function settingsPage(page) {
   const settings = loadSettings();
@@ -49,6 +52,7 @@ export function settingsPage(page) {
     settings[name] = value;
     saveSettings(settings);
     saved.textContent = 'Saved.';
+    markReset();
   }
   const numberField = (label, name, scale, { min, max, step }) => {
     const input = h('input', { type: 'number', min, max, step, value: Number((settings[name] * scale).toPrecision(6)) });
@@ -60,6 +64,26 @@ export function settingsPage(page) {
     });
     return h('label', { className: 'field' }, label, input);
   };
+
+  const fields = h('div', { className: 'controls' });
+  const drawFields = () => fill(fields,
+    numberField('Return to beat (% a year)', 'hurdleApr', 100, { min: 0, max: 1000, step: 'any' }),
+    select('Where you sell', Object.entries(SALE_FEES).map(([key, venue]) => [key, venue.label]), settings.saleVenue, (value) => change('saleVenue', value)),
+    select('Years to test', [5, 8, 10, 14].map((count) => [count, `Last ${count}`]), settings.lookbackYears, (value) => change('lookbackYears', Number(value))),
+    numberField('Largest position (% of all units in the game)', 'liquidityCap', 100, { min: 0.001, max: 100, step: 'any' }));
+  const reset = h('button', { type: 'button', onclick: () => {
+    for (const name of ASSUMPTIONS) settings[name] = DEFAULT_SETTINGS[name];
+    saveSettings(settings);
+    drawFields();
+    markReset();
+    saved.textContent = 'Back to the starting values.';
+  } }, 'Reset assumptions');
+  // Greyed out when there is nothing to reset, so a forgotten change is easy to spot.
+  function markReset() {
+    reset.disabled = ASSUMPTIONS.every((name) => settings[name] === DEFAULT_SETTINGS[name]);
+  }
+  drawFields();
+  markReset();
 
   page.append(
     h('h1', {}, 'Settings'),
@@ -86,12 +110,9 @@ export function settingsPage(page) {
     h('section', { className: 'panel' },
       h('h2', {}, 'Assumptions'),
       h('p', { className: 'muted' }, 'A flip only counts as a win if it beats what the same cash would earn in the bank. The starting rate is reported for a 90-day deposit with all 10 bank merits. Replace it with the yearly rate your own bank page shows.'),
-      h('div', { className: 'controls' },
-        numberField('Return to beat (% a year)', 'hurdleApr', 100, { min: 0, max: 1000, step: 'any' }),
-        select('Where you sell', Object.entries(SALE_FEES).map(([key, venue]) => [key, venue.label]), settings.saleVenue, (value) => change('saleVenue', value)),
-        select('Years to test', [5, 8, 10, 14].map((count) => [count, `Last ${count}`]), settings.lookbackYears, (value) => change('lookbackYears', Number(value))),
-        numberField('Largest position (% of all units in the game)', 'liquidityCap', 100, { min: 0.001, max: 100, step: 'any' })),
+      fields,
       h('p', { className: 'muted small' }, 'Torn does not publish sales volume. The position limit is a guess that stops the app suggesting more than you could plausibly resell.'),
+      reset,
       saved),
     h('section', { className: 'panel' },
       h('h2', {}, 'Clear everything'),
