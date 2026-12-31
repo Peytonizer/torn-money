@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { COUNTRIES, FLY_METHODS } from '../js/config.js';
-import { compareVenues, dealTargets, findDeals, openingValue } from '../js/core/deals.js';
+import { compareVenues, findRival, dealTargets, openingValue } from '../js/core/deals.js';
 import { planTrips } from '../js/core/travel.js';
 import { getBazaarListings, loadTraveller } from '../js/data/outside.js';
 
@@ -58,15 +58,7 @@ test('box odds add up, and the fee can turn a gain into a loss', () => {
   assert.equal(openingValue({ container, prices, fee: 0 }), null);
 });
 
-test('a deal must beat the cheapest current listing, not just the average', () => {
-  const listings = [{ seller: 7, quantity: 50, price: 80_000, checked: 0 }, { seller: 8, quantity: 50, price: 99_000, checked: 0 }];
-  const search = { item: item('Thing', 100_000), listings, fee: 0.05, cash: 0, limit: 1000, minProfit: 100_000 };
-  const [deal, ...others] = findDeals({ ...search, lowestOnMarket: 98_001 });
-  assert.equal(others.length, 0);
-  assert.equal(deal.resale, 98_000);
-  assert.ok(Math.abs(deal.profit - 50 * (93_100 - 80_000)) < 1);
-  assert.equal(findDeals({ ...search, lowestOnMarket: 84_000 }).length, 0);
-  assert.equal(findDeals({ ...search, lowestOnMarket: null, cash: 850_000 })[0].units, 10);
+test('deal targets are affordable everyday items, most valuable supply first', () => {
   const pool = [{ type: 'Drug', marketPrice: 10, circulation: 10 }, { type: 'Drug', marketPrice: 9, circulation: 99 }, { type: 'Melee', marketPrice: 9, circulation: 99 }];
   assert.deepEqual(dealTargets(pool, ['Drug'], 0).map((entry) => entry.marketPrice), [9, 10]);
   assert.equal(dealTargets(pool, ['Drug'], 9).length, 1);
@@ -89,21 +81,28 @@ test('traveller details survive a key without access', async () => {
 });
 
 test('compares what a seller keeps in each place', () => {
-  const base = { marketPrice: 100_000, fee: 0.05, skipUnits: 10 };
+  const base = { marketPrice: 100_000, fee: 0.05, oddUnits: 10 };
   const listings = [{ price: 60_000, quantity: 1 }, { price: 98_000, quantity: 40 }];
-  const usual = compareVenues({ ...base, listings, lowestOnMarket: 100_001 });
+  const usual = compareVenues({ ...base, listings, market: [{ price: 100_001, quantity: 1 }] });
   assert.equal(usual.bazaar.keep, 97_999, 'one odd cheap unit does not set the price');
   assert.equal(usual.market.keep, 95_000);
-  const flooded = compareVenues({ ...base, listings: [{ price: 90_000, quantity: 99 }], lowestOnMarket: 100_001 });
+  const flooded = compareVenues({ ...base, listings: [{ price: 90_000, quantity: 99 }], market: [{ price: 100_001, quantity: 1 }] });
   assert.ok(flooded.market.keep > flooded.bazaar.keep, 'a flooded bazaar can still lose');
-  assert.equal(compareVenues({ ...base, listings: [], lowestOnMarket: 80_001 }).bazaar.price, 80_000);
+  assert.equal(compareVenues({ ...base, listings: [], market: [{ price: 80_001, quantity: 1 }] }).bazaar.price, 80_000);
 });
 
-test('bazaar sellers see deals the item market fee would hide', () => {
-  const listings = [{ seller: 1, quantity: 50, price: 94_000 }, { seller: 2, quantity: 50, price: 99_001 }];
-  const search = { item: item('Thing', 100_000), listings, lowestOnMarket: 100_001, fee: 0.05, cash: 0, limit: 1000, minProfit: 100_000, skipUnits: 10 };
-  assert.equal(findDeals(search).length, 0);
-  const deals = findDeals({ ...search, bazaar: true });
-  assert.equal(deals.length, 1);
-  assert.deepEqual([deals[0].venue, deals[0].resale, deals[0].profit], ['bazaar', 99_000, 250_000]);
+test('one oddly cheap seller does not set the price', () => {
+  // Live Patagonian Fossil listings, 1 January 2027.
+  const offers = [[600_597, 27], [662_499, 2], [664_499, 4], [664_499, 17]].map(([price, quantity]) => ({ price, quantity }));
+  const { rival, odd } = findRival(offers, 659_902, 104);
+  assert.equal(rival.price, 662_499);
+  assert.deepEqual(odd, [offers[0]]);
+  assert.equal(findRival(offers, 659_902, 20).rival.price, 600_597, 'a big stock will still be there');
+  assert.equal(findRival(offers, 610_000, 104).rival.price, 600_597, 'near the average is not odd, even if others ask more');
+  assert.equal(findRival(offers.slice(0, 1), 659_902, 104).rival.price, 600_597, 'with nobody else there is nothing to compare');
+  const pair = [{ price: 600, quantity: 1 }, { price: 610, quantity: 1 }, { price: 980, quantity: 9 }];
+  assert.equal(findRival(pair, 1000, 10).rival.price, 980, 'two cheap ones together are both passed over');
+  const falling = [600, 610, 620, 630, 980].map((price) => ({ price, quantity: 1 }));
+  assert.equal(findRival(falling, 1000, 10).rival.price, 600, 'four sellers agreeing is the market');
+  assert.equal(findRival([], 1000, 10).rival, null);
 });

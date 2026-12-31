@@ -1,11 +1,9 @@
 import { FLY_METHODS, SALE_FEES } from '../config.js';
-import { getListPrice, hasListPrice } from '../data/selling.js';
+import { getListPrice } from '../data/selling.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
+import { fill, h, money, number, passedOver, percent, select, shortMoney, table } from './dom.js';
 import { venueSelect, venueTip } from './venue.js';
 import { currentTrips, departure, describeBag, hours, refreshTraveller } from './trips.js';
-
-const PAUSE_MS = 1000; // weav3r.dev is free, so it is asked gently
 
 const ORDERS = {
   hour: ['Profit per hour', (trip) => trip.perHour],
@@ -70,7 +68,7 @@ export async function travelPage(page, { items, client, reload, isCurrent }) {
           if (!quote) return h('div', {}, `${name}${problem ? 'Not available' : 'Checking…'}`);
           const gap = quote.price / quote.average - 1;
           return h('div', {}, name, h('strong', {}, money(quote.price)), h('div', { className: `small ${gap < -0.05 ? 'warn' : 'muted'}` },
-            quote.listed ? `${Math.abs(gap) < 0.005 ? 'same as' : `${percent(gap)} against`} the ${money(quote.average)} average` : 'the average, as nobody is selling'));
+            quote.listed ? `${Math.abs(gap) < 0.005 ? 'about' : `${percent(gap)} against`} the ${money(quote.average)} average` : 'the average, as nobody is selling'), quote.odd.length > 0 && h('div', { className: 'small muted' }, passedOver(quote.odd)));
         }));
         if (trip.bag.every((good) => quotes.has(good.id))) {
           const live = trip.bag.reduce((sum, good) => sum + good.units * (quotes.get(good.id).price - good.price) * (1 - fee), trip.profit);
@@ -79,8 +77,7 @@ export async function travelPage(page, { items, client, reload, isCurrent }) {
       }
     }
     update();
-    for (const [i, id] of wanted.entries()) {
-      const ready = hasListPrice(id, saleVenue);
+    for (const id of wanted) {
       try {
         quotes.set(id, await getListPrice({ client, item: byId.get(id), saleVenue }));
       } catch (error) {
@@ -89,8 +86,6 @@ export async function travelPage(page, { items, client, reload, isCurrent }) {
       if (!isCurrent() || mine !== drawing) return;
       update();
       if (problem) { priceNote.textContent = `Selling prices stopped loading. ${problem}`; return; }
-      if (!ready && i < wanted.length - 1) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-      if (!isCurrent() || mine !== drawing) return;
     }
   }
   const priceNote = h('p', { className: 'warn', role: 'status' });
@@ -131,8 +126,8 @@ export async function travelPage(page, { items, client, reload, isCurrent }) {
       ], trips, undefined, { cards: true }),
       priceNote,
       h('p', { className: 'muted small' }, inBazaar
-        ? 'The listing price is $1 under today’s competition: bazaar listings, looking past the ten cheapest units, and never above the cheapest item market listing. It is not an average.'
-        : 'The listing price is $1 under the cheapest item market listing now. It is not an average. The item market figure can be an hour old.', ' Prices can move while you fly, so check again when you land. The order of countries still uses average prices, because one odd listing should not decide where you go.'),
+        ? 'The listing price is $1 under today’s competition: bazaar listings, and never above the item market. It is not an average.'
+        : 'The listing price is $1 under the cheapest item market listing now. It is not an average. The item market figure can be an hour old.', ' A small stock at least 5% cheaper than both the average and the next seller is ignored, because it should sell first. If it is still there when you land, wait for it to go, or buy it yourself.', ' Prices can move while you fly, so check again when you land. The order of countries still uses average prices, because one odd listing should not decide where you go.'),
       trips.every((trip) => !trip.landing) && h('p', { className: 'warn' }, 'Restock forecasts are unavailable now, so this shows today’s shelves only.'),
       h('p', { className: 'muted small' }, 'Likely profit per hour allows for empty shelves and for any wait before you leave. Chances come from how fast each shelf has been selling and how long it stays empty. In a five-day check, stock was there about nine times in ten when this said to leave now, but nothing is certain: look again just before you fly. Landings more than three hours away are marked “roughly”, because shelves are hard to predict that far ahead. “Running low” means fewer than ten loads like yours are left. Profit is after the sale fee and any fare, using Torn’s average prices.'),
       h('p', { className: 'muted small' }, 'Weapons and armour are left out because their value depends on their stats. Foreign stock comes from players through ', h('a', { href: 'https://yata.yt', rel: 'noopener' }, 'YATA'), ', and restock habits from ', h('a', { href: 'https://github.com/russianrob/torn-foreign-restock', rel: 'noopener' }, 'russianrob'), '.')));

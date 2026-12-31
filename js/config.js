@@ -118,13 +118,22 @@ export const THIN_STOCK_LOADS = 10;
 
 // Bazaar deals: everyday items sold in bulk, checked in batches to go easy on weav3r.dev.
 export const DEAL_TYPES = [
-  'Alcohol', 'Booster', 'Candy', 'Drug', 'Energy Drink', 'Enhancer', 'Flower', 'Medical', 'Plushie',
+  'Alcohol', 'Artifact', 'Booster', 'Candy', 'Drug', 'Energy Drink', 'Enhancer', 'Flower', 'Medical', 'Plushie',
   'Special', 'Supply Pack', 'Temporary',
 ];
 export const DEAL_BATCH = 25;
-// Units of cheaper bazaar stock to look past when judging the going price. A judgement.
-export const BAZAAR_SKIP_UNITS = 10;
+// Oddly cheap stock up to this share of all units in the game is expected to sell before it matters. The
+// same guess as the position limit, since nobody publishes sales volume.
+export const ODD_STOCK_SHARE = 0.001;
 export const MIN_DEAL_PROFIT = 100_000;
+// Least profit on the money put in. On 1 January 2027, live bazaars for 36 busy items had six listings that
+// cleared $100k, all at 0.2% or less: not worth tying up hundreds of millions for. A judgement.
+export const MIN_DEAL_RATE = 0.02;
+export const DEAL_FRESH_SECONDS = 15 * 60; // a listing not seen since may have sold. A judgement
+
+// City shop items one player can buy a day. Reported by Torn City Times (January 2021), not checked in game.
+export const SHOP_DAY_LIMIT = 100;
+export const SHOP_CHECKS = 8; // most shop items to look up live prices for
 
 // The automatic scan skips items where the largest sensible position is worth less than this: not
 // worth the download or the trouble. A judgement.

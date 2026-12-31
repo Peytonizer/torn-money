@@ -6,7 +6,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 
 ## What it does
 
-- **Today**: finds quick flips on items that have just dipped, checks items against every event in the
+- **Today**: what to buy and sell again today, from city shops or underpriced bazaars. Then it finds flips on items that have just dipped, checks items against every event in the
   background, then lists what to buy now, what is
   coming up, and when to sell the flips you are holding.
 - **Net worth**: how it has grown, where it could be at the end of 2027, and what a target would take.
@@ -121,7 +121,8 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 ## How travel and deals work
 
 - Trips are ranked on Torn's average prices. The listing price is live: $1 under the competition where you sell.
-  For bazaars it looks past the ten cheapest units, and never goes above the cheapest item market listing.
+  Up to three sellers with a small stock, at least 5% below both the average and the next seller, are ignored,
+  because they should sell first. Small means under 0.1% of all units in the game, which is a guess.
 
 - Flight times and carry limits come from player guides. Real flights vary by about 3%.
 - Shelves sell out, stay empty for a fairly fixed wait, then refill. The app plays that forward from the
@@ -133,7 +134,12 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Forecasts beat each shelf's own average up to about three hours ahead, and not beyond. Later landings are
   marked as rough, and waits longer than three hours are not suggested.
 - Many shelves have no forecast at a given moment, and are shown that way.
-- A bazaar deal must beat the cheapest current item market listing as well as the average price.
+- An underpriced bazaar listing is only shown if you could buy it, and everything cheaper, then list $1 under
+  the next seller for at least 2% and $100,000 profit. The listing price never goes above Torn's average or the
+  cheapest item market listing. On 1 January 2027, none of 36 busy items passed at that moment,
+  so expect these to be occasional.
+- City shop profits use live shop prices and stock. The limit of 100 shop items a day comes from a 2021 player
+  article and has not been checked in the game.
 - Bazaar sales have no fee, according to players. On 31 December 2026, 38 common items out of 38 paid more
   in a bazaar than on the item market after its 5% fee. The Deals page checks any item live.
 - Box values are averages from Torn's published odds. Weapon and armour caches are left out, because

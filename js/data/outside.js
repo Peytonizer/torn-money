@@ -44,8 +44,22 @@ export async function getShelfHabits(fetch = (...args) => globalThis.fetch(...ar
   }
 }
 
+// weav3r.dev is free, and refused more after about 35 requests at a faster pace (1 January 2027). Every
+// panel shares this queue, so two of them loading together do not double the rate.
+const BAZAAR_GAP_MS = 1000;
+let bazaarTurn = Promise.resolve();
+async function politeFetch(url, options) {
+  const turn = bazaarTurn;
+  let release;
+  bazaarTurn = new Promise((resolve) => { release = resolve; });
+  await turn;
+  setTimeout(release, BAZAAR_GAP_MS);
+  // Waiting in the queue should not use up the request's time limit.
+  return globalThis.fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+}
+
 /** The cheapest bazaar listings of one item, from weav3r.dev. */
-export async function getBazaarListings(itemId, fetch = (...args) => globalThis.fetch(...args)) {
+export async function getBazaarListings(itemId, fetch = politeFetch) {
   const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}`, 'weav3r.dev, which supplies bazaar listings,', fetch);
   if (!Array.isArray(body.listings)) throw new Error('weav3r.dev sent something unexpected. Try again later.');
   return body.listings

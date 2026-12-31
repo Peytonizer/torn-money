@@ -35,6 +35,8 @@ export function shortMoney(value) {
 }
 /** The same shorthand for things that are not money. */
 export const shortNumber = (value) => shortMoney(value).replace('$', '');
+/** Says which oddly cheap stock a price ignores, since it may still be there. */
+export const passedOver = (odd) => `Ignores ${odd.map(({ quantity, price }) => `${number(quantity)} at ${money(price)}`).join(', ')}: cheap enough to sell first`;
 export function percent(value) {
   const rounded = Math.round(value * 1000) / 10;
   return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded)}%`;

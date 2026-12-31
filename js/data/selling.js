@@ -1,11 +1,22 @@
-import { BAZAAR_SKIP_UNITS, SALE_FEES } from '../config.js';
+import { ODD_STOCK_SHARE, SALE_FEES } from '../config.js';
 import { compareVenues } from '../core/deals.js';
+import { maxUnits } from '../core/liquidity.js';
 import { getBazaarListings } from './outside.js';
 
-/** The cheapest item market listing, or null if there are none. Torn's copy can be an hour old. */
-export async function getLowestOnMarket(client, itemId) {
+/** Item market listings, cheapest first. Torn's copy can be an hour old. */
+async function getMarketListings(client, itemId) {
   const { itemmarket } = await client.request(`/market/${itemId}/itemmarket`);
-  return itemmarket.listings.length ? Math.min(...itemmarket.listings.map((listing) => listing.price)) : null;
+  return itemmarket.listings.map(({ price, amount }) => ({ price, quantity: amount })).sort((a, b) => a.price - b.price);
+}
+
+/** The cheapest item market price, or null if nobody is selling. */
+export const getLowestOnMarket = async (client, itemId) => (await getMarketListings(client, itemId))[0]?.price ?? null;
+
+/** What one item would sell for in each place, against live listings. */
+export async function getVenues({ client, item, fee, bazaars = true, getBazaar = getBazaarListings }) {
+  const [listings, market] = await Promise.all([bazaars ? getBazaar(item.id) : [], getMarketListings(client, item.id)]);
+  const venues = compareVenues({ listings, market, marketPrice: item.marketPrice, fee, oddUnits: maxUnits(item.circulation, ODD_STOCK_SHARE) });
+  return { ...venues, listed: listings.length > 0 || market.length > 0 };
 }
 
 const REUSE_MS = 10 * 60_000;
@@ -13,6 +24,7 @@ const quotes = new Map();
 
 /**
  * What to list an item at where the user sells, just under today's competition.
+ * `odd` is any oddly cheap stock that was passed over.
  * `listed` is false when nobody is selling, so the price is only Torn's average.
  */
 export async function getListPrice({ client, item, saleVenue, getBazaar = getBazaarListings, now = Date.now }) {
@@ -20,13 +32,17 @@ export async function getListPrice({ client, item, saleVenue, getBazaar = getBaz
   const saved = quotes.get(key);
   if (saved && now() - saved.at < REUSE_MS) return saved.quote;
   const inBazaar = saleVenue === 'bazaar';
-  const [listings, lowestOnMarket] = await Promise.all([inBazaar ? getBazaar(item.id) : [], getLowestOnMarket(client, item.id)]);
-  const venues = compareVenues({ listings, lowestOnMarket, marketPrice: item.marketPrice, fee: SALE_FEES[saleVenue].fee, skipUnits: BAZAAR_SKIP_UNITS });
-  const { price, keep } = venues[inBazaar ? 'bazaar' : 'market'];
-  const quote = { price, keep, average: item.marketPrice, listed: listings.length > 0 || lowestOnMarket !== null };
+  const venues = await getVenues({ client, item, fee: SALE_FEES[saleVenue].fee, bazaars: inBazaar, getBazaar });
+  const { price, keep, odd } = venues[inBazaar ? 'bazaar' : 'market'];
+  const quote = { price, keep, odd, average: item.marketPrice, listed: venues.listed };
   quotes.set(key, { at: now(), quote });
   return quote;
 }
 
-/** Whether a quote is ready, so callers only pause between real requests. */
-export const hasListPrice = (itemId, saleVenue, now = Date.now) => now() - (quotes.get(`${saleVenue}:${itemId}`)?.at ?? -Infinity) < REUSE_MS;
+/** The cheapest place to buy one item now, or null if nobody is selling. */
+export async function getCheapest({ client, itemId, getBazaar = getBazaarListings }) {
+  const [listings, market] = await Promise.all([getBazaar(itemId), getLowestOnMarket(client, itemId)]);
+  const bazaar = listings[0]?.price ?? Infinity;
+  if (bazaar === Infinity && market === null) return null;
+  return bazaar <= (market ?? Infinity) ? { price: bazaar, place: 'bazaar' } : { price: market, place: 'item market' };
+}

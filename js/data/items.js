@@ -44,6 +44,10 @@ export function createCatalogue({ client, db, now = () => Math.floor(Date.now() 
         description: stock.bonus.description,
       }));
     },
+    /** City shops with live prices and stock, so only kept for a few minutes. */
+    async getCityShops() {
+      return (await cached(context, 'cityshops', '/torn/cityshops', 300)).cityshops;
+    },
     async getBankTerms() {
       const { bank } = await cached(context, 'bank', '/torn/bank', HOUR_SECONDS);
       return bank.map((term) => ({ days: term.days, baseApr: term.rate / 100 }));

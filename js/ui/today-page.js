@@ -10,6 +10,8 @@ import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { keepAwake } from './awake.js';
 import { currentTrips, departure, describeBag, hours, refreshTraveller } from './trips.js';
+import { getCheapest } from '../data/selling.js';
+import { resalePanel, shopPanel } from './sell-today.js';
 import { venuePrompt, venueTip } from './venue.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
 
@@ -33,7 +35,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
   const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
-  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
+  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, shopPanel({ items, catalogue, isCurrent }), resalePanel({ items, isCurrent }), quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
   let spare;
   try {
@@ -127,6 +129,35 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const fresh = new Map(); // item id to its latest prices, or an error
   const quickly = new Map(); // item id to whether its dip is on now
   let drawingQuick = false;
+  const mostToPay = (row) => Math.min(row.limit, row.price * (1 + row.gain / 2)); // keeps half the usual gain
+  const cheapest = new Map(); // item id to {price, place}, null if nobody sells it, or 'failed'
+  const cheapestCells = new Map();
+  function fillCheapest(cell, row) {
+    const live = cheapest.get(row.itemId);
+    if (live === undefined) fill(cell, 'Checking…');
+    else if (live === 'failed') fill(cell, 'Not available');
+    else if (live === null) fill(cell, 'Nobody is selling');
+    else fill(cell, h('span', { className: live.price <= mostToPay(row) ? 'good' : 'bad' }, `${money(live.price)}, ${live.place}${live.price <= mostToPay(row) ? '' : ': too dear'}`));
+  }
+  function cheapestCell(row) {
+    const cell = h('span');
+    cheapestCells.set(row.itemId, { cell, row });
+    fillCheapest(cell, row);
+    return cell;
+  }
+  let checkingCheapest = false;
+  async function checkCheapest(rows) {
+    if (checkingCheapest) return;
+    checkingCheapest = true;
+    for (const { itemId } of rows) {
+      if (cheapest.has(itemId)) continue;
+      cheapest.set(itemId, await getCheapest({ client: torn, itemId }).catch(() => 'failed'));
+      if (!isCurrent()) return;
+      const shown = cheapestCells.get(itemId);
+      fillCheapest(shown.cell, shown.row);
+    }
+    checkingCheapest = false;
+  }
   async function drawQuick() {
     if (drawingQuick) return; // the next redraw picks up anything newer
     drawingQuick = true;
@@ -146,14 +177,15 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     const rows = shareBudget(likely.filter((dip) => quickly.get(dip.itemId))
       .map((dip) => ({ ...dip, ...quickly.get(dip.itemId), item: byId.get(dip.itemId) })), spare.budget, LARGEST_FLIP_SHARE);
     const scanning = scanner.state.status === 'running';
-    fill(quickPanel, h('h2', {}, 'Quick flips'),
-      h('p', { className: 'muted' }, 'Items that just dropped below their usual price, and have usually bounced back within two weeks.'),
+    fill(quickPanel, h('h2', {}, 'Flips that take a few days'),
+      h('p', { className: 'muted' }, 'Items that just dropped below their usual price, and have usually bounced back. You hold these for 3 to 14 days, so they are a bet on the price, not a quick sale.'),
       rows.length ? table([
         { label: 'Item', cell: (row) => h('a', { href: `#/prices?item=${row.itemId}` }, row.item.name) },
         { label: 'Below usual', num: true, cell: (row) => percent(-row.below) },
         { label: 'Buy up to', num: true, cell: (row) => buyLimit(row) },
-        { label: 'Price now', num: true, cell: (row) => money(row.price) },
-        { label: 'Pay no more than', num: true, cell: (row) => money(Math.min(row.limit, row.price * (1 + row.gain / 2))) }, // keeps half the usual gain
+        { label: 'Latest daily average', num: true, cell: (row) => money(row.price) },
+        { label: 'Pay no more than', num: true, cell: (row) => money(mostToPay(row)) },
+        { label: 'Cheapest now', num: true, cell: (row) => cheapestCell(row) },
         { label: 'Usual gain', num: true, cell: (row) => percent(row.gain) },
         { label: 'Past dips that paid', num: true, cell: (row) => `${row.wins} of ${row.n}` },
         { label: 'Worst', num: true, cell: (row) => percent(row.worst) },
@@ -164,7 +196,8 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       ], rows, undefined, { cards: true })
         : h('p', {}, scanning ? 'Nothing yet. This fills in as items are checked.' : 'No good dips today. They come and go, so look again tomorrow.'),
       rows.length > 0 && h('p', { className: 'muted small' }, 'A drop can also be the start of a lasting fall, for example after a game change. If it has not recovered by the sell date, sell anyway. Quick flips and the longer flips below share the same cash.'),
-      h('p', { className: 'muted small' }, 'Want something faster still? ', h('a', { href: '#/deals' }, 'Bazaar deals'), ' can be resold the same day.'));
+      rows.length > 0 && h('p', { className: 'muted small' }, 'The gains were measured on daily averages. “Cheapest now” is a live listing: if it is over the most to pay, skip it.'));
+    checkCheapest(rows);
   }
 
   let drawing = 0;
@@ -206,7 +239,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       buy.length ? table([
         ...columns,
         { label: 'Buy up to', num: true, cell: (row) => buyLimit(row) },
-        { label: 'Price now', num: true, cell: (row) => money(row.price) },
+        { label: 'Latest daily average', num: true, cell: (row) => money(row.price) },
         ...evidence,
         { label: 'Sell around', num: true, cell: (row) => `${date(row.sellDay)} (${row.sellDay - row.buyDay} days)` },
         { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {

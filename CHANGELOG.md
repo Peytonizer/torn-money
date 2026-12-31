@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Today and Deals: what to buy and sell again today, from city shops or underpriced bazaars, using live prices.
+- Fixed: one oddly cheap seller could make a good trip look like a loss. A small, unusually cheap stock is now
+  ignored when working out what to list at, and shown so you can check it.
+- Bazaar deals now include artefacts.
+- Fixed: bazaar deals could suggest tying up hundreds of millions for a 0.1% gain, and ignored cheaper stock
+  that would undercut you. They now need at least 2%, and list everything you have to buy.
+- Today: "Quick flips" is now "Flips that take a few days", because they take 3 to 14. It shows the cheapest live
+  listing next to the daily average.
 - Travel: what to list each item at, just under today's competition where you sell, how that compares with
   the average, and the profit at that price.
 - Battle stats: an estimate from your past growth, with how far off it has been, and dates for your targets.

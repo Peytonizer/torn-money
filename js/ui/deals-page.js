@@ -1,13 +1,10 @@
-import { BAZAAR_SKIP_UNITS, DEAL_BATCH, DEAL_TYPES, MIN_DEAL_PROFIT, SALE_FEES } from '../config.js';
-import { compareVenues, dealTargets, findDeals, openingValue } from '../core/deals.js';
-import { maxUnits } from '../core/liquidity.js';
-import { getBazaarListings } from '../data/outside.js';
-import { getLowestOnMarket } from '../data/selling.js';
+import { SALE_FEES } from '../config.js';
+import { openingValue } from '../core/deals.js';
+import { getVenues } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
+import { resalePanel, shopPanel } from './sell-today.js';
 import { venueSelect } from './venue.js';
-import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
-
-const PAUSE_MS = 1000; // weav3r.dev is free, and refuses more after about 40 quick requests
+import { fill, h, itemPicker, money, passedOver, percent, table } from './dom.js';
 
 export async function loadContainers(items, fee) {
   const { containers } = await (await fetch('data/containers.json')).json();
@@ -15,17 +12,11 @@ export async function loadContainers(items, fee) {
   return containers.map((container) => openingValue({ container, prices, fee })).filter(Boolean).sort((a, b) => b.rate - a.rate);
 }
 
-export async function dealsPage(page, { items, client, params, reload, isCurrent }) {
+export async function dealsPage(page, { items, client, catalogue, params, reload, isCurrent }) {
   const settings = loadSettings();
   const usesBazaar = settings.saleVenue === 'bazaar';
   const fee = settings.saleVenue === 'anonymous' ? SALE_FEES.anonymous.fee : SALE_FEES.market.fee;
-  const targets = dealTargets(items, DEAL_TYPES, settings.cash);
   let busy = false;
-  let position = 0;
-  let found = [];
-  let checkedCount = 0;
-  const status = h('p', { className: 'status', role: 'status' });
-  const results = h('div');
   const boxes = h('section', { className: 'panel' }, h('h2', {}, 'Boxes and packs'));
   const answer = h('div', { role: 'status' });
   const linked = items.find((item) => String(item.id) === params.get('item'));
@@ -33,15 +24,12 @@ export async function dealsPage(page, { items, client, params, reload, isCurrent
     h('p', {}, 'Bazaars have no fee. The item market takes 5%. Pick an item to compare what you would keep.'),
     h('div', { className: 'controls' }, itemPicker(items, compare, linked), venueSelect(reload)), answer);
 
-  const lowestListing = (item) => getLowestOnMarket(client, item.id);
-
   async function compare(item) {
     if (busy) return;
     busy = true;
     fill(answer, h('p', { className: 'muted' }, `Checking ${item.name}…`));
     try {
-      const [listings, lowestOnMarket] = await Promise.all([getBazaarListings(item.id), lowestListing(item)]);
-      const { bazaar, market } = compareVenues({ listings, lowestOnMarket, marketPrice: item.marketPrice, fee: SALE_FEES.market.fee, skipUnits: BAZAAR_SKIP_UNITS });
+      const { bazaar, market } = await getVenues({ client, item, fee: SALE_FEES.market.fee });
       const extra = Math.abs(bazaar.keep - market.keep);
       const best = bazaar.keep >= market.keep ? 'your bazaar' : 'the item market';
       if (isCurrent()) {
@@ -50,6 +38,7 @@ export async function dealsPage(page, { items, client, params, reload, isCurrent
           h('dl', { className: 'facts' },
             h('div', {}, h('dt', {}, `Bazaar, listed at ${money(bazaar.price)}`), h('dd', {}, `Keep ${money(bazaar.keep)}`)),
             h('div', {}, h('dt', {}, `Item market, listed at ${money(market.price)}`), h('dd', {}, `Keep ${money(market.keep)}`))),
+          (bazaar.keep >= market.keep ? bazaar : market).odd.length > 0 && h('p', { className: 'muted small' }, passedOver((bazaar.keep >= market.keep ? bazaar : market).odd)),
           h('p', { className: 'muted small' }, 'Prices sit just under the competition, so they should sell fairly soon. Item market prices can be an hour old.'));
       }
     } catch (error) {
@@ -58,61 +47,10 @@ export async function dealsPage(page, { items, client, params, reload, isCurrent
     busy = false;
   }
 
-  const button = h('button', { className: 'primary', onclick: () => run(targets.slice(position, position + DEAL_BATCH), true) }, `Check ${Math.min(DEAL_BATCH, targets.length)} items`);
-  page.append(h('h1', {}, 'Deals'), h('p', { className: 'muted' }, 'Where to sell, bazaar listings cheap enough to resell, and boxes worth opening.'),
+  page.append(h('h1', {}, 'Deals'), h('p', { className: 'muted' }, 'Things to buy and sell again today, where to sell what you have, and boxes worth opening.'),
     sellPanel,
-    h('section', { className: 'panel' }, h('h2', {}, 'Bazaar deals'),
-      h('p', {}, settings.cash ? `Looks for listings you can afford with ${shortMoney(settings.cash)}.` : 'Enter your cash on the Stocks page to hide deals you cannot afford.'),
-      h('div', { className: 'controls' }, button, itemPicker(items, (item) => run([item], false))),
-      status, results,
-      h('p', { className: 'muted small' }, 'Good deals go within seconds, so check the price in Torn before you buy. Only you can buy: this page just links to the bazaar. Listings come from ', h('a', { href: 'https://weav3r.dev', rel: 'noopener' }, 'weav3r.dev'), '; item market prices can be an hour old.')),
+    shopPanel({ items, catalogue, isCurrent }), resalePanel({ items, isCurrent, picker: true }),
     boxes);
-
-  function drawDeals() {
-    fill(results, found.length > 0 && table([
-      { label: 'Item', cell: (deal) => deal.item.name },
-      { label: 'Buy', num: true, cell: (deal) => `${number(deal.units)} at ${money(deal.price)}` },
-      { label: 'Cost', num: true, cell: (deal) => shortMoney(deal.cost) },
-      { label: 'Resell', num: true, cell: (deal) => `${deal.venue === 'bazaar' ? 'Your bazaar' : 'Item market'}, ${money(deal.resale)}` },
-      { label: 'Profit after any fee', num: true, cell: (deal) => h('strong', { className: 'good' }, `${money(deal.profit)} (${percent(deal.rate)})`) },
-      { label: 'Seen', num: true, cell: (deal) => `${Math.max(0, Math.round((Date.now() / 1000 - deal.checked) / 60))} min ago` },
-      { label: '', cell: (deal) => h('a', { className: 'button', href: `https://www.torn.com/bazaar.php?userId=${Number(deal.seller)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open bazaar') },
-    ], found.sort((a, b) => b.profit - a.profit), undefined, { cards: true }));
-  }
-
-  async function run(batch, advance) {
-    if (busy) return;
-    busy = true;
-    button.disabled = true;
-    status.className = 'status';
-    const names = new Set(batch.map((item) => item.id));
-    found = found.filter((deal) => !names.has(deal.item.id));
-    try {
-      for (const [i, item] of batch.entries()) {
-        status.textContent = `Checking ${item.name} (${i + 1} of ${batch.length})…`;
-        const listings = await getBazaarListings(item.id);
-        const search = { item, listings, fee, cash: settings.cash, bazaar: usesBazaar, skipUnits: BAZAAR_SKIP_UNITS, limit: maxUnits(item.circulation, settings.liquidityCap), minProfit: MIN_DEAL_PROFIT };
-        // The item market is only asked about when the average price suggests a deal.
-        if (findDeals({ ...search, lowestOnMarket: null }).length) {
-          found.push(...findDeals({ ...search, lowestOnMarket: await lowestListing(item) }));
-        }
-        if (!isCurrent()) return;
-        checkedCount++;
-        if (advance) position++;
-        drawDeals();
-        if (i < batch.length - 1) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-      }
-      status.textContent = found.length ? `${found.length} found in ${number(checkedCount)} items checked.` : `Nothing worth buying in ${number(checkedCount)} item${checkedCount === 1 ? '' : 's'} checked. That is normal: try again later.`;
-    } catch (error) {
-      if (!isCurrent()) return;
-      status.className = 'status bad';
-      status.textContent = error.message;
-    }
-    if (position >= targets.length) position = 0;
-    button.textContent = position ? `Check the next ${Math.min(DEAL_BATCH, targets.length - position)}` : `Check ${Math.min(DEAL_BATCH, targets.length)} items`;
-    button.disabled = false;
-    busy = false;
-  }
 
   if (linked) compare(linked);
   try {

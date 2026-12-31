@@ -1,0 +1,135 @@
+import { torn } from '../api/torn.js';
+import { DEAL_BATCH, DEAL_FRESH_SECONDS, DEAL_TYPES, MIN_DEAL_PROFIT, MIN_DEAL_RATE, QUICK_FLIP_UNITS, SALE_FEES, SHOP_CHECKS, SHOP_DAY_LIMIT, UNEVEN_TYPES } from '../config.js';
+import { dealTargets } from '../core/deals.js';
+import { maxUnits } from '../core/liquidity.js';
+import { bestResale, shopFlips } from '../core/resell.js';
+import { getBazaarListings } from '../data/outside.js';
+import { getListPrice, getLowestOnMarket } from '../data/selling.js';
+import { loadSettings } from '../data/settings.js';
+import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
+
+let position = 0; // where the search got to, so coming back carries on instead of starting again
+
+/** Items a city shop sells for less than players pay. */
+export function shopPanel({ items, catalogue, isCurrent }) {
+  const body = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Checking the city shops…'));
+  const panel = h('section', { className: 'panel' }, h('h2', {}, 'Buy in a city shop, sell to players'), body);
+  const { saleVenue, cash } = loadSettings();
+  const { fee } = SALE_FEES[saleVenue];
+
+  async function load() {
+    const rows = shopFlips({ shops: await catalogue.getCityShops(), items, fee, dayLimit: SHOP_DAY_LIMIT, cash, skipTypes: UNEVEN_TYPES }).slice(0, SHOP_CHECKS);
+    const quotes = new Map();
+    let problem = null;
+    const gain = (row) => row.units * (quotes.get(row.item.id).keep - row.cost);
+    function draw() {
+      const waiting = problem ? 'Not available' : 'Checking…';
+      const ready = !problem && rows.every((row) => quotes.has(row.item.id));
+      if (ready) rows.sort((a, b) => gain(b) - gain(a));
+      fill(body,
+        rows.length === 0 ? h('p', {}, 'Nothing in the city shops sells for more than it costs right now.') : [
+          ready && h('p', {}, gain(rows[0]) > 0
+            ? [h('strong', {}, 'Best today: '), `buy ${number(rows[0].units)} ${rows[0].item.name} at ${rows[0].shop}, for about ${shortMoney(gain(rows[0]))} profit.`]
+            : 'At today’s live prices, none of these makes a profit.'),
+          table([
+            { label: 'Item', cell: (row) => row.item.name },
+            { label: 'Shop', cell: (row) => row.shop },
+            { label: 'Shop price', num: true, cell: (row) => money(row.cost) },
+            { label: saleVenue === 'bazaar' ? 'List in your bazaar at' : 'List on the item market at', num: true, cell: (row) => (quotes.has(row.item.id) ? money(quotes.get(row.item.id).price) : waiting) },
+            { label: 'Buy', num: true, cell: (row) => number(row.units) },
+            { label: 'Profit after any fee', num: true, cell: (row) => (quotes.has(row.item.id) ? h('strong', { className: gain(row) > 0 ? 'good' : 'bad' }, money(gain(row))) : waiting) },
+          ], rows, undefined, { cards: true }),
+          problem && h('p', { className: 'warn' }, `Live prices stopped loading. ${problem}`)],
+        h('p', { className: 'muted small' }, `Players report a limit of ${SHOP_DAY_LIMIT} shop items a day across all shops, so pick one row rather than adding them up. Shop stock runs out and refills.`));
+    }
+    if (!isCurrent()) return;
+    draw();
+    for (const row of [...rows]) {
+      try {
+        const quote = await getListPrice({ client: torn, item: row.item, saleVenue });
+        // A gap in today's listings does not mean buyers will pay more than usual.
+        const price = Math.min(quote.price, quote.average);
+        quotes.set(row.item.id, { price, keep: price * (1 - fee) });
+      } catch (error) {
+        problem = error.message;
+      }
+      if (!isCurrent()) return;
+      draw();
+      if (problem) return;
+    }
+  }
+  load().catch((error) => { if (isCurrent()) fill(body, h('p', { className: 'bad' }, error.message)); });
+  return panel;
+}
+
+/** Searches bazaars for stock that can be bought and listed again at once for more. */
+export function resalePanel({ items, isCurrent, picker = false }) {
+  const settings = loadSettings();
+  const bazaar = settings.saleVenue === 'bazaar';
+  const fee = settings.saleVenue === 'anonymous' ? SALE_FEES.anonymous.fee : SALE_FEES.market.fee;
+  const targets = dealTargets(items, DEAL_TYPES, settings.cash);
+  if (position >= targets.length) position = 0;
+  let busy = false;
+  let found = [];
+  let checked = 0;
+  const status = h('p', { className: 'status', role: 'status' });
+  const results = h('div');
+  const button = h('button', { className: 'primary', onclick: () => run(targets.slice(position, position + DEAL_BATCH), true) });
+  const name = () => { button.textContent = `${position ? 'Check the next' : 'Check'} ${Math.min(DEAL_BATCH, targets.length - position)} items`; };
+  name();
+
+  function draw() {
+    fill(results, found.length > 0 && table([
+      { label: 'Item', cell: (deal) => deal.item.name },
+      { label: 'Buy all of these', cell: (deal) => h('div', {}, deal.offers.map((offer) => h('div', {}, h('a', { href: `https://www.torn.com/bazaar.php?userId=${Number(offer.seller)}`, target: '_blank', rel: 'noopener noreferrer' }, `${number(offer.quantity)} at ${money(offer.price)}`)))) },
+      { label: 'Cost', num: true, cell: (deal) => shortMoney(deal.cost) },
+      { label: 'Then list at', num: true, cell: (deal) => `${money(deal.price)}, ${deal.venue === 'bazaar' ? 'your bazaar' : 'item market'}` },
+      { label: 'Profit after any fee', num: true, cell: (deal) => h('strong', { className: 'good' }, `${money(deal.profit)} (${percent(deal.rate)})`) },
+      { label: 'Seen', num: true, cell: (deal) => `${Math.max(0, Math.round((Date.now() / 1000 - Math.min(...deal.offers.map((offer) => offer.checked))) / 60))} min ago` },
+    ], found.sort((a, b) => b.profit - a.profit), undefined, { cards: true }));
+  }
+
+  async function run(batch, advance) {
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
+    status.className = 'status';
+    const names = new Set(batch.map((item) => item.id));
+    found = found.filter((deal) => !names.has(deal.item.id));
+    try {
+      for (const [i, item] of batch.entries()) {
+        status.textContent = `Checking ${item.name} (${i + 1} of ${batch.length})…`;
+        const search = {
+          listings: await getBazaarListings(item.id), average: item.marketPrice, fee, bazaar, cash: settings.cash,
+          limit: Math.min(QUICK_FLIP_UNITS, maxUnits(item.circulation, settings.liquidityCap)),
+          freshSince: Date.now() / 1000 - DEAL_FRESH_SECONDS, minRate: MIN_DEAL_RATE, minProfit: MIN_DEAL_PROFIT,
+        };
+        // Torn is only asked about the item market when bazaars alone suggest a deal.
+        if (bestResale({ ...search, lowestOnMarket: null })) {
+          const deal = bestResale({ ...search, lowestOnMarket: await getLowestOnMarket(torn, item.id) });
+          if (deal) found.push({ item, ...deal });
+        }
+        if (!isCurrent()) return;
+        checked++;
+        if (advance) position++;
+        draw();
+      }
+      status.textContent = found.length ? `${found.length} found in ${number(checked)} items checked. Be quick, others are looking too.`
+        : `Nothing worth buying in ${number(checked)} item${checked === 1 ? '' : 's'} checked. That is normal: most bazaars are priced within a few tenths of a per cent of each other.`;
+    } catch (error) {
+      if (!isCurrent()) return;
+      status.className = 'status bad';
+      status.textContent = error.message;
+    }
+    if (position >= targets.length) position = 0;
+    name();
+    button.disabled = false;
+    busy = false;
+  }
+
+  return h('section', { className: 'panel' }, h('h2', {}, 'Underpriced in bazaars now'),
+    h('p', {}, `Buy these, then list them straight away as the cheapest seller. Only shows at least ${MIN_DEAL_RATE * 100}% and ${shortMoney(MIN_DEAL_PROFIT)} profit${settings.cash ? `, using up to ${shortMoney(settings.cash)}` : ''}.`),
+    h('div', { className: 'controls' }, button, picker && itemPicker(items, (item) => run([item], false))),
+    status, results,
+    h('p', { className: 'muted small' }, 'Buy every listing shown, because one left behind would undercut you. The price to list at is $1 under the next cheapest seller, and never above Torn’s average. Torn does not publish how fast items sell, so start small. Listings come from ', h('a', { href: 'https://weav3r.dev', rel: 'noopener' }, 'weav3r.dev'), '; item market prices can be an hour old.'));
+}
