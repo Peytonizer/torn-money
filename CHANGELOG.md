@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (31 December 2026)
+
+- Deals: "Where should I sell?" compares what you would keep in a bazaar and on the item market.
+- Bazaar sellers: deals are judged on live bazaar prices, or the item market where that pays more.
+- Today and Travel say how much the choice of where to sell is worth. Today asks once where you sell.
+- Resetting the assumptions no longer changes where you sell.
+- Bazaar checks are slower, to stay within weav3r.dev's limit.
+
 ## 1.0.0 (31 December 2026)
 
 - Travel: profit per hour and per trip for every country, from live foreign stock, your carry limit and

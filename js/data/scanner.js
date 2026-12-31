@@ -24,13 +24,14 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
   const listeners = new Set();
   let state = { status: 'idle', done: 0, total: 0, records: [], error: null };
   let running = null;
+  let wanted = null; // what the latest start asked for, so a changed setting stops an old scan
 
   function publish(changes) {
     state = { ...state, ...changes };
     listeners.forEach((listener) => listener(state));
   }
 
-  async function scan({ items, events, settings, hurdleApr }) {
+  async function scan({ items, events, settings, hurdleApr }, mine) {
     const today = toDay(now());
     const signature = JSON.stringify([VERSION, settings.saleVenue, settings.lookbackYears, settings.liquidityCap, yearOf(today)]);
     let saved = await db.get('cache', 'scan');
@@ -50,6 +51,7 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
     };
     let failures = 0;
     for (const [i, item] of left.entries()) {
+      if (mine !== wanted) return;
       try {
         const series = await getHistory(item.id);
         for (const event of events) {
@@ -66,7 +68,7 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
       publish({ done: targets.length - left.length + i + 1, records: [...saved.records] });
       await pause();
     }
-    publish({ status: 'done', failures });
+    if (mine === wanted) publish({ status: 'done', failures });
   }
 
   return {
@@ -77,23 +79,31 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
     },
     /** Starts a scan unless one is already going. */
     start(options) {
-      running ??= (async () => {
+      const { saleVenue, lookbackYears, liquidityCap } = options.settings;
+      const mine = JSON.stringify([saleVenue, lookbackYears, liquidityCap]);
+      if (running && mine === wanted) return running;
+      const previous = running;
+      wanted = mine;
+      const current = (async () => {
+        await previous; // it stops at its next item, and must let go of the lock first
+        if (mine !== wanted) return;
         try {
           // One tab at a time, so two tabs do not both download everything.
           if (globalThis.navigator?.locks) {
             await navigator.locks.request('torn-money-scan', { ifAvailable: true }, async (lock) => {
-              if (lock) await scan(options);
+              if (lock) await scan(options, mine);
               else publish({ status: 'elsewhere', records: (await db.get('cache', 'scan'))?.records ?? [] });
             });
-          } else await scan(options);
+          } else await scan(options, mine);
         } catch (error) {
           // Torn's errors have a code. Anything else is the connection, often a phone locking.
           publish({ status: 'failed', error: error.code ? error.message : 'the connection was interrupted.' });
         } finally {
-          running = null;
+          if (running === current) running = null;
         }
       })();
-      return running;
+      running = current;
+      return current;
     },
   };
 }

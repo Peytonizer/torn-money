@@ -9,6 +9,8 @@ export const REQUESTS_PER_MINUTE = 80;
 
 // Sale fees as fractions. Source: wiki.torn.com Item_Market and Bazaar, checked 2026-12-31.
 export const SALE_FEES = {
+  // Checked 2026-12-31 on 38 common items: bazaar prices were typically level with the item market
+  // average, and all 38 paid more in a bazaar once the 5% fee was counted.
   bazaar: { label: 'Bazaar (no fee)', fee: 0 },
   market: { label: 'Item market (5%)', fee: 0.05 },
   anonymous: { label: 'Item market, anonymous (15%)', fee: 0.15 },
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   // 2026-12-31. Deliberately a high bar: it is what a flip must beat. Users should set their own.
   hurdleApr: 0.739,
   saleVenue: 'market',
+  venueChosen: false, // whether the user has said where they sell
   lookbackYears: 8,
   // An assumption, not a measurement: the API has no sales volume. See core/liquidity.js.
   liquidityCap: 0.001,
@@ -80,6 +83,8 @@ export const DEAL_TYPES = [
   'Special', 'Supply Pack', 'Temporary',
 ];
 export const DEAL_BATCH = 25;
+// Units of cheaper bazaar stock to look past when judging the going price. A judgement.
+export const BAZAAR_SKIP_UNITS = 10;
 export const MIN_DEAL_PROFIT = 100_000;
 
 // The automatic scan skips items where the largest sensible position is worth less than this: not

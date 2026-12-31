@@ -9,6 +9,7 @@ import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { keepAwake } from './awake.js';
 import { currentTrips, describeBag, hours, refreshTraveller } from './trips.js';
+import { venuePrompt, venueTip } from './venue.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
 
 const DEAR = 0.05; // this far above the usual price for the time of year means wait
@@ -19,7 +20,7 @@ function timing({ event, suggested: { buyOffset } }) {
   return `${Math.abs(buyOffset)} days ${buyOffset > 0 ? 'after' : 'before'} ${event.name}${buyOffset > 0 ? ' starts' : ''}`;
 }
 
-export async function todayPage(page, { items, events, catalogue, getHistory, scanner, isCurrent }) {
+export async function todayPage(page, { items, events, catalogue, getHistory, scanner, reload, isCurrent }) {
   const today = toDay(Date.now() / 1000);
   const byId = new Map(items.map((item) => [item.id, item]));
   let settings = loadSettings();
@@ -30,7 +31,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
   const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight now'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
-  page.append(h('h1', {}, 'Today'), progress, heldPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
+  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
   let spare;
   try {
@@ -61,6 +62,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       const [best] = await currentTrips(items);
       content = best?.profit > 0
         ? [h('p', {}, h('strong', {}, `${best.country}: `), `buy ${describeBag(best.bag)}. About ${shortMoney(best.profit)} profit for a ${hours(best.minutes)} round trip, or ${shortMoney(best.perHour)} an hour. Take ${shortMoney(best.cost)}.`),
+          venueTip(best.sales, 'this trip'),
           best.thin && h('p', { className: 'warn' }, 'Stock is running low, so it may be gone when you land.')]
         : [h('p', {}, `No flight makes a profit with what is in stock now${settings.cash ? ` and the ${shortMoney(settings.cash)} you have` : ''}.`)];
     } catch (error) {
@@ -104,7 +106,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     fill(heldPanel, h('section', { className: 'panel' }, h('h2', {}, 'Flips you are holding'),
       table([
         { label: 'Item', cell: (row) => row.item?.name ?? 'Unknown item' },
-        { label: 'What to do', cell: (row) => (row.sellDay <= today ? h('strong', { className: 'good' }, 'Sell now') : `Hold until about ${date(row.sellDay)}`) },
+        { label: 'What to do', cell: (row) => (row.sellDay <= today ? h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/deals?item=${row.itemId}` }, 'see where')) : `Hold until about ${date(row.sellDay)}`) },
         { label: 'Units', num: true, cell: (row) => edit(row, 'units', `Units of ${row.item?.name} bought`) },
         { label: 'Paid each', num: true, cell: (row) => edit(row, 'paid', `Price paid for ${row.item?.name}`) },
         { label: 'Worth now, after fees', num: true, cell: (row) => (row.price ? h('span', { className: row.price * (1 - fee) > row.paid ? 'good' : 'bad' }, `${money(row.price * (1 - fee))} (${percent((row.price * (1 - fee)) / row.paid - 1)})`) : 'Unknown') },

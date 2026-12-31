@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { COUNTRIES, FLY_METHODS } from '../js/config.js';
-import { dealTargets, findDeals, openingValue } from '../js/core/deals.js';
+import { compareVenues, dealTargets, findDeals, openingValue } from '../js/core/deals.js';
 import { planTrips } from '../js/core/travel.js';
 import { getBazaarListings, loadTraveller } from '../js/data/outside.js';
 
@@ -86,4 +86,24 @@ test('outside sources get no key, and faults read clearly', async () => {
 test('traveller details survive a key without access', async () => {
   const client = { request: async (path) => { if (path === '/user/travel') return { travel: { method: 'Airstrip' } }; throw new Error('no'); } };
   assert.deepEqual(await loadTraveller(client), { method: 'Airstrip', capacity: null });
+});
+
+test('compares what a seller keeps in each place', () => {
+  const base = { marketPrice: 100_000, fee: 0.05, skipUnits: 10 };
+  const listings = [{ price: 60_000, quantity: 1 }, { price: 98_000, quantity: 40 }];
+  const usual = compareVenues({ ...base, listings, lowestOnMarket: 100_001 });
+  assert.equal(usual.bazaar.keep, 97_999, 'one odd cheap unit does not set the price');
+  assert.equal(usual.market.keep, 95_000);
+  const flooded = compareVenues({ ...base, listings: [{ price: 90_000, quantity: 99 }], lowestOnMarket: 100_001 });
+  assert.ok(flooded.market.keep > flooded.bazaar.keep, 'a flooded bazaar can still lose');
+  assert.equal(compareVenues({ ...base, listings: [], lowestOnMarket: 80_001 }).bazaar.price, 80_000);
+});
+
+test('bazaar sellers see deals the item market fee would hide', () => {
+  const listings = [{ seller: 1, quantity: 50, price: 94_000 }, { seller: 2, quantity: 50, price: 99_001 }];
+  const search = { item: item('Thing', 100_000), listings, lowestOnMarket: 100_001, fee: 0.05, cash: 0, limit: 1000, minProfit: 100_000, skipUnits: 10 };
+  assert.equal(findDeals(search).length, 0);
+  const deals = findDeals({ ...search, bazaar: true });
+  assert.equal(deals.length, 1);
+  assert.deepEqual([deals[0].venue, deals[0].resale, deals[0].profit], ['bazaar', 99_000, 250_000]);
 });

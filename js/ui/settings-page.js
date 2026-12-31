@@ -13,8 +13,8 @@ const TERMS = [
   ['Key access level', 'Public. Limited or custom is optional, to fill in your cash, bank merits and shares'],
 ];
 
-// Only these are reset. The position, held flips and key are the user's own data.
-const ASSUMPTIONS = ['hurdleApr', 'saleVenue', 'lookbackYears', 'liquidityCap'];
+// Only these are reset. The position, held flips, key and where they sell are the user's own facts.
+const ASSUMPTIONS = ['hurdleApr', 'lookbackYears', 'liquidityCap'];
 
 export function settingsPage(page) {
   const settings = loadSettings();
@@ -68,7 +68,7 @@ export function settingsPage(page) {
   const fields = h('div', { className: 'controls' });
   const drawFields = () => fill(fields,
     numberField('Return to beat (% a year)', 'hurdleApr', 100, { min: 0, max: 1000, step: 'any' }),
-    select('Where you sell', Object.entries(SALE_FEES).map(([key, venue]) => [key, venue.label]), settings.saleVenue, (value) => change('saleVenue', value)),
+    select('Where you sell', Object.entries(SALE_FEES).map(([key, venue]) => [key, venue.label]), settings.saleVenue, (value) => { change('venueChosen', true); change('saleVenue', value); }),
     select('Years to test', [5, 8, 10, 14].map((count) => [count, `Last ${count}`]), settings.lookbackYears, (value) => change('lookbackYears', Number(value))),
     numberField('Largest position (% of all units in the game)', 'liquidityCap', 100, { min: 0.001, max: 100, step: 'any' }));
   const reset = h('button', { type: 'button', onclick: () => {

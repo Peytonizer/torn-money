@@ -58,7 +58,7 @@ async function render() {
     const events = await loadEvents();
     if (!isCurrent()) return;
     page.replaceChildren();
-    ROUTES[name](page, { items, events, getHistory, catalogue, scanner, client: torn, isCurrent, params: new URLSearchParams(query) });
+    ROUTES[name](page, { items, events, getHistory, catalogue, scanner, client: torn, isCurrent, reload: render, params: new URLSearchParams(query) });
   } catch (error) {
     if (!isCurrent()) return;
     page.replaceChildren(h('h1', {}, 'Could not load Torn data'), h('p', { className: 'bad' }, error.message),

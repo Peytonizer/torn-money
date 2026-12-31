@@ -9,6 +9,7 @@ async function getJson(url, name, fetch) {
   } catch {
     throw new Error(`${name} could not be reached. Try again in a few minutes.`);
   }
+  if (response.status === 429) throw new Error(`${name} needs a rest. Wait a minute, then carry on.`);
   if (!response.ok) throw new Error(`${name} is not answering properly (error ${response.status}). Try again later.`);
   return response.json();
 }
@@ -30,6 +31,7 @@ export async function getBazaarListings(itemId, fetch = (...args) => globalThis.
   const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}`, 'weav3r.dev, which supplies bazaar listings,', fetch);
   if (!Array.isArray(body.listings)) throw new Error('weav3r.dev sent something unexpected. Try again later.');
   return body.listings
+    .sort((a, b) => a.price - b.price)
     .filter((listing) => listing.price > 1 && listing.quantity > 0) // $1 listings are usually locked or gifts
     .map(({ player_id: seller, quantity, price, last_checked: checked }) => ({ seller, quantity, price, checked }));
 }

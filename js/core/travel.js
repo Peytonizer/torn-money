@@ -15,7 +15,7 @@ function fillBag(goods, { capacity, cash, ignoreStock }) {
     room -= units;
     money -= units * good.cost;
   }
-  return { bag, profit: bag.reduce((sum, good) => sum + good.units * good.profit, 0), cost: cash === Infinity ? bag.reduce((sum, good) => sum + good.units * good.cost, 0) : cash - money };
+  return { bag, sales: bag.reduce((sum, good) => sum + good.units * good.price, 0), profit: bag.reduce((sum, good) => sum + good.units * good.profit, 0), cost: cash === Infinity ? bag.reduce((sum, good) => sum + good.units * good.cost, 0) : cash - money };
 }
 
 /**
@@ -31,13 +31,13 @@ export function planTrips({ stocks, items, countries, method, bookTime, capacity
     const goods = shop.stocks.flatMap(({ id, quantity, cost }) => {
       const item = items.get(id);
       return item && item.marketPrice > 0 && cost > 0
-        ? [{ id, name: item.name, quantity, cost, limit: item.limit, profit: item.marketPrice * (1 - fee) - cost }] : [];
+        ? [{ id, name: item.name, quantity, cost, limit: item.limit, price: item.marketPrice, profit: item.marketPrice * (1 - fee) - cost }] : [];
     }).sort((a, b) => b.profit - a.profit);
     const minutes = 2 * country.minutes * method.time * bookTime;
     const tripCost = method.paysFare ? country.fare : ticketPrice;
     const result = (ignoreStock) => {
-      const { bag, profit, cost } = fillBag(goods, { capacity, cash, ignoreStock });
-      return { bag, cost, profit: profit - tripCost, perHour: ((profit - tripCost) / minutes) * HOUR };
+      const { bag, profit, cost, sales } = fillBag(goods, { capacity, cash, ignoreStock });
+      return { bag, cost, sales, profit: profit - tripCost, perHour: ((profit - tripCost) / minutes) * HOUR };
     };
     const stocked = result(false);
     trips.push({

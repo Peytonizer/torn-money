@@ -1,6 +1,7 @@
 import { FLY_METHODS } from '../config.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { fill, h, money, number, select, shortMoney, table } from './dom.js';
+import { venueSelect, venueTip } from './venue.js';
 import { currentTrips, describeBag, hours, refreshTraveller } from './trips.js';
 
 const ORDERS = {
@@ -9,7 +10,7 @@ const ORDERS = {
   full: ['Profit if shelves are full', (trip) => trip.full.profit],
 };
 
-export async function travelPage(page, { items, isCurrent }) {
+export async function travelPage(page, { items, reload, isCurrent }) {
   let order = 'hour';
   const controls = h('div');
   const output = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Loading foreign stock…'));
@@ -36,6 +37,7 @@ export async function travelPage(page, { items, isCurrent }) {
           // The base limit changes with the flight type; perks on top of it do not.
           (method) => change({ method, edited: true, capacity: Math.max(1, travel.capacity + FLY_METHODS[method].capacity - FLY_METHODS[travel.method].capacity) })),
         h('label', { className: 'field' }, 'Items you can carry', capacity),
+        venueSelect(reload),
         select('Sort by', Object.entries(ORDERS).map(([key, [label]]) => [key, label]), order, (value) => { order = value; draw(); }),
         autoFill && travel.edited && h('button', { onclick: async () => {
           change({ edited: false });
@@ -59,6 +61,7 @@ export async function travelPage(page, { items, isCurrent }) {
     const { cash } = loadSettings();
     fill(output, h('section', { className: 'panel' }, h('h2', {}, 'Where to fly'),
       cash > 0 && h('p', {}, `Only counts what you can buy with your ${shortMoney(cash)} cash.`),
+      trips[0]?.sales > 0 && venueTip(trips[0].sales, `the ${trips[0].country} trip`),
       table([
         { label: 'Country', cell: (trip) => trip.country },
         { label: 'Buy', cell: (trip) => (trip.bag.length ? describeBag(trip.bag) : 'Nothing worth buying in stock') },

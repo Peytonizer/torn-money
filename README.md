@@ -17,7 +17,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
 - **Travel**: what each flight could earn with what is on foreign shelves now, and with full shelves.
-- **Deals**: bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
+- **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
 It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.
 
@@ -75,6 +75,8 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Flight times and carry limits come from player guides. Real flights vary by about 3%.
 - Foreign stock changes while you fly. Restocks are not predicted.
 - A bazaar deal must beat the cheapest current item market listing as well as the average price.
+- Bazaar sales have no fee, according to players. On 31 December 2026, 38 common items out of 38 paid more
+  in a bazaar than on the item market after its 5% fee. The Deals page checks any item live.
 - Box values are averages from Torn's published odds. Weapon and armour caches are left out, because
   their contents sell on individual bonuses.
 

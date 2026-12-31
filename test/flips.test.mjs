@@ -124,3 +124,20 @@ test('a move found by several events is named after the nearest one', () => {
   assert.deepEqual(pick([record('near', 16, 0.70), far]), ['near']);
   assert.deepEqual(pick([far, record('near', 16, 0.40)]), ['far'], 'a clearly better gain still wins');
 });
+
+test('changing where you sell stops the old scan and starts a new one', async () => {
+  const items = [1, 2, 3, 4].map((id) => ({ ...item, id }));
+  const store = new Map();
+  const db = { get: async (s, k) => structuredClone(store.get(k)), set: async (s, k, v) => { store.set(k, structuredClone(v)); } };
+  const loads = [];
+  const scanner = createScanner({ db, now: () => today * 86400, getHistory: async (id) => { loads.push(id); return build(() => 100); } });
+  const options = { items, events, settings: DEFAULT_SETTINGS, hurdleApr: 0.32 };
+  const first = scanner.start(options);
+  assert.equal(scanner.start(options), first, 'the same request joins the running scan');
+  const second = scanner.start({ ...options, settings: { ...DEFAULT_SETTINGS, saleVenue: 'bazaar' } });
+  await Promise.all([first, second]);
+  assert.equal(scanner.state.status, 'done');
+  assert.ok(loads.length < 8, `${loads.length} loads`);
+  assert.match(store.get('scan').signature, /bazaar/);
+  assert.equal(store.get('scan').tested.length, 4);
+});
