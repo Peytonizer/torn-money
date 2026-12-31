@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANK_RULES as rules } from '../js/config.js';
-import { bestSwap, holdReturn, saleOption } from '../js/core/swap.js';
+import { bestSwap, holdReturn, nearMiss, saleOption, yearlyIncome } from '../js/core/swap.js';
 
 const stock = (id, requirement, price, value, shares = 0, extra = {}) => ({ id, acronym: id, requirement, price, value, shares, frequency: 7, ...extra });
 const run = (stocks, capital, options = {}) => bestSwap({ stocks, capital, tci: null, baseApr: 0.49, merits: 10, bankRoom: 0, rules, saleFee: 0.001, minGain: 0.03, extraSaleGain: 0.1, ...options });
@@ -67,4 +67,28 @@ test('near-ties go to the swap with fewer sales, and the other is shown', () => 
   assert.deepEqual(swap.sales.map((sale) => sale.stock.id), ['A']);
   assert.deepEqual(runnerUp.sales.map((sale) => sale.stock.id).sort(), ['B', 'C']);
   assert.ok(runnerUp.gain > swap.gain && runnerUp.gain < swap.gain * 1.1);
+});
+
+test('keeping the bank full never dips into the deposit, and says what a better plan is short by', () => {
+  // Invented figures: 100 in cash over a 1,000 limit, and a block that costs 120 but pays well.
+  const stocks = [stock('NEW', 1, 120, 2)];
+  const options = { bankRoom: 1000, baseApr: 0.6, merits: 0 };
+  const full = run(stocks, 1100, { ...options, fillBank: true });
+  const free = run(stocks, 1100, options);
+  assert.equal(full.base.deposit, 1000);
+  assert.deepEqual(full.base.purchases, []);
+  assert.equal(full.base.spare, 100);
+  assert.equal(free.base.deposit, 980);
+  const close = nearMiss({ full, free, capital: 1100, bankRoom: 1000, within: 0.1 });
+  assert.equal(close.short, 20);
+  assert.ok(Math.abs(close.extra - (yearlyIncome(free) - yearlyIncome(full))) < 1e-9 && close.extra > 0);
+  assert.equal(nearMiss({ full, free, capital: 1100, bankRoom: 1000, within: 0.01 }), null);
+  const enough = run(stocks, 1120, { ...options, fillBank: true });
+  assert.deepEqual([enough.base.deposit, enough.base.purchases[0].stock.id], [1000, 'NEW'], 'the shortfall is all it takes');
+  assert.equal(nearMiss({ full: enough, free: run(stocks, 1120, options), capital: 1120, bankRoom: 1000, within: 0.1 }), null);
+});
+
+test('a small balance all goes to the bank when it comes first', () => {
+  const { base } = run([stock('NEW', 1, 120, 2)], 500, { bankRoom: 1000, fillBank: true });
+  assert.deepEqual([base.deposit, base.purchases.length, base.spare], [500, 0, 0]);
 });

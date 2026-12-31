@@ -48,7 +48,7 @@ export function project({
 
   function invest(day, capital, bankRoom) {
     const tci = held.find((stock) => stock.acronym === 'TCI');
-    const plan = bestPlan({ capital, stocks: held, tci, baseApr: term.baseApr, merits: settings.merits, bankRoom, rules, steps: 2000 });
+    const plan = bestPlan({ capital, stocks: held, tci, baseApr: term.baseApr, merits: settings.merits, bankRoom, rules, fillBank: settings.fillBank, steps: 2000 });
     const bought = new Map(plan.purchases.map((item) => [item.stock.id, item.shares]));
     if (plan.buysTci) bought.set(tci.id, tci.requirement - tci.shares);
     held = held.map((stock) => ({ ...stock, shares: stock.shares + (bought.get(stock.id) ?? 0) }));

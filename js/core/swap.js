@@ -27,6 +27,22 @@ export function holdReturn(stock, saleFee) {
   return incomeLost / (shares * stock.price * (1 - saleFee));
 }
 
+/** Yearly income from following a swap result: its plan less the payouts given up, or the plan without selling. */
+export const yearlyIncome = ({ base, swap }) => (swap
+  ? swap.plan.income - swap.sales.reduce((sum, sale) => sum + sale.incomeLost, 0) : base.income);
+
+/**
+ * When keeping the bank full rules out something better by a small margin, what it would take to have
+ * both. full and free are bestSwap results with and without fillBank. Null if nothing is close.
+ */
+export function nearMiss({ full, free, capital, bankRoom, within }) {
+  const plan = free.swap?.plan ?? free.base;
+  const money = capital + (free.swap?.proceeds ?? 0);
+  const short = Math.min(money, bankRoom) - plan.deposit;
+  const extra = yearlyIncome(free) - yearlyIncome(full);
+  return money >= bankRoom && plan.purchases.length && short > 0 && short <= bankRoom * within && extra > 0 ? { short, extra, plan, swap: free.swap } : null;
+}
+
 /**
  * Compares the best plan without selling to the best plan after selling from one or two stocks.
  * A swap has to earn back its one-off costs within a year and still be ahead by `minGain` of the

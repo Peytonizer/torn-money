@@ -76,6 +76,8 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
   costs twice the last, each bank merit adds 5% of the listed rate, TCI multiplies the result by 1.1,
   and deposits stop at $2b, or $3b for employees of a 10-star oil rig.
 - Payouts with no market price, such as energy, count for nothing until you enter your own value.
+- By default the bank is filled first and shares are bought with what is left. You can turn that off on the
+  Stocks page.
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.

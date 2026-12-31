@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 (1 January 2027)
+
+- Stocks: one plan for now and one for when your deposit ends. Each puts the best option first, with the
+  plan that keeps all your shares underneath, instead of two sections that seemed to disagree.
+- Stocks: "Keep the bank full", on by default, buys shares only with money left over. If a better plan is
+  only just out of reach, it says how much more cash it needs and what your payouts should bring in.
+
 ## 1.5.1 (1 January 2027)
 
 - Quick flips: never more than 1,000 of one item, so cheap items are not suggested by the tens of thousands.

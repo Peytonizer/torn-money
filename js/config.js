@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   cash: 0,
   merits: 0,
   bankBusy: false,
+  fillBank: true, // fill the bank before buying shares
   deposit: null, // {principal, profit, payout, until} of a running deposit, when loaded from Torn
   shares: {}, // stock id to shares held
   holdings: {}, // stock id to {progress, available, paid}, only when loaded from Torn
@@ -163,6 +164,10 @@ export const MUSEUM_DAY_BONUS = 0.1;
 
 // Fraction of sale value. Source: wiki.torn.com/wiki/Stock_Market, checked 2026-12-31.
 export const SHARE_SALE_FEE = 0.001;
+
+// With the bank kept full, a better plan is mentioned if it is short by no more than this share of the
+// bank limit. A judgement.
+export const NEAR_MISS = 0.1;
 
 // A swap must beat holding by this share of the money raised, each year, after its costs. A
 // judgement, not a game rule: share prices easily move this much.

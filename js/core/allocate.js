@@ -66,9 +66,18 @@ export function blockOption(stock, target) {
  * multiple-choice knapsack: for each stock pick how many blocks to reach, then bank the rest.
  * Shares already held are left alone; they only make the next block cheaper.
  *
+ * With `fillBank`, the bank is filled first and only the rest can buy blocks, even where dipping into
+ * the deposit would earn slightly more.
+ *
  * stocks: [{id, requirement, frequency, price, shares, value}], value being dollars per payout.
  */
-export function allocate({ capital, stocks, apr, bankRoom, steps = 4000 }) {
+export function allocate({ capital, stocks, apr, bankRoom, fillBank = false, steps = 4000 }) {
+  if (fillBank && bankRoom > 0) {
+    const deposit = Math.min(capital, bankRoom);
+    const rest = allocate({ capital: capital - deposit, stocks, apr, bankRoom: 0, steps });
+    const income = rest.income + deposit * apr;
+    return { ...rest, deposit, income, rate: capital ? income / capital : 0 };
+  }
   // Costs round up to a step, so a plan can never cost more than the cash available.
   const step = Math.max(1, Math.ceil(capital / steps));
   const size = Math.floor(capital / step);
@@ -124,15 +133,15 @@ export function allocate({ capital, stocks, apr, bankRoom, steps = 4000 }) {
 }
 
 /** Best plan with and without buying the TCI block, whose only income is the better bank rate. */
-export function bestPlan({ capital, stocks, tci, baseApr, merits, bankRoom, rules, steps }) {
+export function bestPlan({ capital, stocks, tci, baseApr, merits, bankRoom, rules, fillBank = false, steps }) {
   const ownsTci = Boolean(tci) && tci.shares >= tci.requirement;
   const plain = {
-    ...allocate({ capital, stocks, bankRoom, steps, apr: bankApr(baseApr, merits, ownsTci, rules) }), buysTci: false,
+    ...allocate({ capital, stocks, bankRoom, fillBank, steps, apr: bankApr(baseApr, merits, ownsTci, rules) }), buysTci: false,
   };
   if (!tci || ownsTci || !bankRoom) return plain;
   const cost = Math.ceil((tci.requirement - tci.shares) * tci.price);
-  if (cost > capital) return plain;
-  const boosted = allocate({ capital: capital - cost, stocks, bankRoom, steps, apr: bankApr(baseApr, merits, true, rules) });
+  if (cost > capital - (fillBank ? bankRoom : 0)) return plain;
+  const boosted = allocate({ capital: capital - cost, stocks, bankRoom, fillBank, steps, apr: bankApr(baseApr, merits, true, rules) });
   if (boosted.income <= plain.income) return plain;
   return { ...boosted, rate: boosted.income / capital, buysTci: true, tciCost: cost };
 }

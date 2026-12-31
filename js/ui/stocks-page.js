@@ -1,10 +1,10 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE, SWAP_EXTRA_SALE_GAIN, SWAP_MIN_GAIN } from '../config.js';
+import { BANK_RULES, EXPECTED_BASE_APR, NEAR_MISS, SALE_FEES, SHARE_SALE_FEE, SWAP_EXTRA_SALE_GAIN, SWAP_MIN_GAIN } from '../config.js';
 import {
-  bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit,
+  bankApr, bestTerm, blockOption, blocksOwned, nextMerit,
 } from '../core/allocate.js';
 import { earlyFinish, pointWorth } from '../core/oilrig.js';
-import { bestSwap, holdReturn } from '../core/swap.js';
+import { bestSwap, holdReturn, nearMiss, yearlyIncome } from '../core/swap.js';
 import { valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
@@ -90,6 +90,9 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           drawPosition();
         } }),
         'I have a bank deposit running, so I cannot add to it'),
+      h('label', { className: 'check' },
+        h('input', { type: 'checkbox', checked: settings.fillBank, onchange: (event) => update({ fillBank: event.currentTarget.checked }) }),
+        'Keep the bank full, and buy shares only with what is left'),
       h('p', { className: 'muted small' }, 'Filling in needs a Limited or custom key. With a Public key, type your details here and your shares in the table below. They are saved only in this browser.'),
       notice && h('p', { className: `status ${notice.tone}`, role: 'status' }, notice.text),
       settings.deposit && h('p', {}, `Your ${shortMoney(settings.deposit.principal)} deposit ends on ${endDate()} and pays back ${shortMoney(settings.deposit.payout)}, including ${shortMoney(settings.deposit.profit)} profit.`),
@@ -113,7 +116,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     let depositHeading = settings.deposit && `When your deposit ends on ${endDate()}`;
     if (endsToday) depositHeading = 'If you end your deposit now with job points';
     else if (finish && finish.end < settings.deposit.until) depositHeading += `, or ${date(Math.floor(finish.end / 86400))} with job points`;
-    const situation = { stocks, tci, baseApr, merits: settings.merits, rules: BANK_RULES };
+    const situation = { stocks, tci, baseApr, merits: settings.merits, rules: BANK_RULES, fillBank: settings.fillBank };
 
     function planLines(plan, bankRoom) {
       const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
@@ -128,34 +131,52 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       return lines;
     }
 
-    function describeSwap(capital, bankRoom, later = false) {
+    const held = stocks.filter((stock) => stock.frequency > 0 && blocksOwned(stock.requirement, stock.shares) > 0)
+      .map((stock) => ({ ...stock, keeps: holdReturn(stock, SHARE_SALE_FEE) }))
+      .sort((a, b) => (a.keeps ?? Infinity) - (b.keeps ?? Infinity));
+
+    /** The best plan for an amount of cash, selling shares if that clearly helps, as page content. */
+    function describeBest(capital, bankRoom, later = false) {
       // Payout progress is only known for today, so a later date is judged without it.
       const known = later ? stocks.map((stock) => ({ ...stock, progress: undefined, available: undefined })) : stocks;
-      const { swap, runnerUp } = bestSwap({ ...situation, stocks: known, tci: known.find((stock) => stock.acronym === 'TCI'), capital, bankRoom, saleFee: SHARE_SALE_FEE, minGain: SWAP_MIN_GAIN, extraSaleGain: SWAP_EXTRA_SALE_GAIN });
-      if (!swap) return h('p', {}, 'Nothing. No sale here clearly beats keeping what you have.');
+      const search = (fillBank) => bestSwap({ ...situation, fillBank, stocks: known, tci: known.find((stock) => stock.acronym === 'TCI'), capital, bankRoom, saleFee: SHARE_SALE_FEE, minGain: SWAP_MIN_GAIN, extraSaleGain: SWAP_EXTRA_SALE_GAIN });
+      const result = search(settings.fillBank);
+      const { base, swap, runnerUp } = result;
+      const close = settings.fillBank && bankRoom > 0 ? nearMiss({ full: result, free: search(false), capital, bankRoom, within: NEAR_MISS }) : null;
+      const keeping = base.income
+        ? [h('ul', { className: 'plan' }, planLines(base, bankRoom)), h('p', {}, h('strong', {}, `${shortMoney(base.income)} a year, or ${rate(base.rate)}.`))]
+        : [h('p', {}, `${shortMoney(capital)} is not enough for another block${bankRoom ? '' : ', and the bank is in use'}.`)];
       return h('div', {},
-        h('ul', { className: 'plan' },
-          swap.sales.map((sale) => h('li', {}, h('strong', {}, `Sell ${number(sale.shares)} ${sale.stock.acronym} `),
-            `for ${shortMoney(sale.proceeds)} after the fee, keeping ${sale.keep} block${sale.keep === 1 ? '' : 's'}. You give up ${shortMoney(sale.incomeLost)} a year.`,
-            sale.stock.available && ' A payout is ready: collect it first.',
-            !sale.stock.available && sale.stock.progress > 0 && ` Next payout is in ${Math.max(0, sale.stock.frequency - sale.stock.progress)} days, and selling before then probably loses it.`)),
-          planLines(swap.plan, bankRoom)),
-        h('p', {}, h('strong', {}, `${shortMoney(swap.gain)} more a year than not selling, `), `for about ${shortMoney(swap.oneOff)} in ${later ? 'fees. Check payout dates again before selling' : 'fees and part-earned payouts'}.`),
-        runnerUp && h('p', {}, h('strong', {}, 'Next best: '),
-          `sell ${runnerUp.sales.map((sale) => `${number(sale.shares)} ${sale.stock.acronym}`).join(' and ')}, buy ${runnerUp.plan.purchases.map((item) => item.stock.acronym).join(' and ') || 'nothing'}, for ${shortMoney(runnerUp.gain)} more a year.`));
+        swap ? [
+          h('h3', {}, 'Best plan: sell some shares'),
+          h('ul', { className: 'plan' },
+            swap.sales.map((sale) => h('li', {}, h('strong', {}, `Sell ${number(sale.shares)} ${sale.stock.acronym} `),
+              `for ${shortMoney(sale.proceeds)} after the fee, keeping ${sale.keep} block${sale.keep === 1 ? '' : 's'}. You give up ${shortMoney(sale.incomeLost)} a year.`,
+              sale.stock.available && ' A payout is ready: collect it first.',
+              !sale.stock.available && sale.stock.progress > 0 && ` Next payout is in ${Math.max(0, sale.stock.frequency - sale.stock.progress)} days, and selling before then probably loses it.`)),
+            planLines(swap.plan, bankRoom)),
+          h('p', {}, h('strong', {}, `${shortMoney(yearlyIncome(result))} a year after what you give up. `),
+            `That is ${shortMoney(swap.gain)} more than not selling, for about ${shortMoney(swap.oneOff)} in ${later ? 'fees. Check payout dates again before selling' : 'fees and part-earned payouts'}.`),
+          runnerUp && h('p', { className: 'muted' }, `Next best: sell ${runnerUp.sales.map((sale) => `${number(sale.shares)} ${sale.stock.acronym}`).join(' and ')}, buy ${runnerUp.plan.purchases.map((item) => item.stock.acronym).join(' and ') || 'nothing'}, for ${shortMoney(runnerUp.gain)} more than not selling.`),
+          h('h3', {}, 'If you would rather not sell'),
+          ...keeping,
+        ] : [...keeping, held.length > 0 && h('p', {}, `With ${shortMoney(capital)} to work with, selling shares would not clearly beat this.`)],
+        close && describeClose(close, later),
+        (base.income > 0 || swap) && h('p', { className: 'muted small' }, `Assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time. Share prices could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%.`));
     }
 
-    /** The best plan for an amount of cash, as page content. */
-    function describePlan(capital, bankRoom) {
-      const plan = bestPlan({ ...situation, capital, bankRoom });
-      if (!plan.income) {
-        return h('p', {}, `${shortMoney(capital)} is not enough for another block${bankRoom ? '' : ', and the bank is in use'}.`);
-      }
-      return h('div', {},
-        h('ul', { className: 'plan' }, planLines(plan, bankRoom)),
-        h('p', {}, h('strong', {}, `${shortMoney(plan.income)} a year, or ${rate(plan.rate)}.`),
-          ' This assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time.'),
-        h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. This plan keeps the shares you already own.`));
+    /** A better plan that keeping the bank full only just rules out. */
+    function describeClose({ short, extra, plan, swap }, later) {
+      const list = (names) => names.join(' and ');
+      const action = `${swap ? `sell ${list(swap.sales.map((sale) => `${number(sale.shares)} ${sale.stock.acronym}`))} and ` : ''}buy ${list(plan.purchases.map((item) => `${number(item.shares)} ${item.stock.acronym}`))}`;
+      const until = later ? Math.min(finish?.end ?? settings.deposit.until, settings.deposit.until) : now;
+      const payouts = held.reduce((sum, stock) => sum + ((stock.value ?? 0) * blocksOwned(stock.requirement, stock.shares) * (until - now)) / 86400 / stock.frequency, 0);
+      return h('div', {}, h('h3', {}, `Better still, with ${shortMoney(short)} more`),
+        h('p', {}, `With that much extra cash you could keep the bank full and ${action}. `,
+          later && payouts > 0 && (payouts >= short
+            ? h('strong', { className: 'good' }, `Your stock payouts should bring in about ${shortMoney(payouts)} by then, which covers it if you save them.`)
+            : `Your stock payouts should bring in about ${shortMoney(payouts)} of it by then.`)),
+        h('p', { className: 'muted' }, `Taking the ${shortMoney(short)} out of the bank deposit instead would still earn about ${shortMoney(extra)} a year more than keeping it full.`));
     }
 
     const merit = nextMerit({
@@ -189,9 +210,6 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       const owned = blocksOwned(stock.requirement, stock.shares);
       return { ...stock, owned, next: blockOption({ ...stock, value: stock.value ?? 0 }, owned + 1) };
     }).sort((a, b) => (b.value === null ? -1 : b.next.rate) - (a.value === null ? -1 : a.next.rate));
-    const held = stocks.filter((stock) => stock.frequency > 0 && blocksOwned(stock.requirement, stock.shares) > 0)
-      .map((stock) => ({ ...stock, keeps: holdReturn(stock, SHARE_SALE_FEE) }))
-      .sort((a, b) => (a.keeps ?? Infinity) - (b.keeps ?? Infinity));
     const passive = stocks.filter((stock) => stock.frequency === 0);
     const sharesInput = (stock) => amountInput({
       value: stock.shares || null, label: `${stock.acronym} shares you own`, className: 'short', placeholder: '0', blank: 0,
@@ -206,21 +224,16 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     fill(output,
       h('section', { className: 'panel' },
         h('h2', {}, 'Best use of your cash now'),
-        settings.cash ? describePlan(settings.cash, settings.bankBusy ? 0 : limit)
+        settings.cash ? describeBest(settings.cash, settings.bankBusy ? 0 : limit)
           : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
       settings.deposit ? h('section', { className: 'panel' },
         h('h2', {}, depositHeading),
         h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
-        describePlan(settings.cash + settings.deposit.payout, limit)) : '',
+        describeBest(settings.cash + settings.deposit.payout, limit, true),
+        h('p', { className: 'muted' }, 'Follow this or the plan above for now, not both: selling now changes what is best later.')) : '',
       settings.rig ? describeRig() : '',
       held.length ? h('section', { className: 'panel' },
-        h('h2', {}, 'Should you sell anything?'),
-        h('h3', {}, 'Now'),
-        describeSwap(settings.cash, settings.bankBusy ? 0 : limit),
-        settings.deposit && [h('h3', {}, depositHeading),
-          describeSwap(settings.cash + settings.deposit.payout, limit, true),
-          h('p', { className: 'muted' }, 'Choose one or the other: selling now changes what is best later.')],
-        h('h3', {}, 'What your blocks earn, weakest first'),
+        h('h2', {}, 'What your blocks earn, weakest first'),
         table([
           { label: 'Stock', cell: (stock) => h('span', { title: stock.name }, stock.acronym) },
           { label: 'Blocks', num: true, cell: (stock) => String(blocksOwned(stock.requirement, stock.shares)) },
@@ -229,7 +242,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           { label: 'Next payout', num: true, cell: (stock) => (stock.available ? 'Ready to collect' : stock.progress === undefined ? 'Unknown' : `${Math.max(0, stock.frequency - stock.progress)} days`) },
           { label: 'Last block returns', num: true, cell: (stock) => (stock.keeps === null ? 'Not valued' : rate(stock.keeps)) },
         ], held),
-        h('p', { className: 'muted small' }, `Compares yearly income only and cannot tell whether a share price will rise or fall. A swap is suggested only if it earns back its costs within a year and is still ${SWAP_MIN_GAIN * 100}% ahead. It looks at selling from one or two stocks, and never suggests selling perk stocks or payouts you have not valued.`)) : '',
+        h('p', { className: 'muted small' }, `The plans above compare yearly income only and cannot tell whether a share price will rise or fall. A sale is suggested only if it earns back its costs within a year and is still ${SWAP_MIN_GAIN * 100}% ahead. It looks at selling from one or two stocks, and never suggests selling perk stocks or payouts you have not valued.`)) : '',
       h('section', { className: 'panel' },
         h('h2', {}, 'Bank'),
         oddRate && h('p', { className: 'bad' }, `Torn lists a best rate of ${rate(baseApr)}, outside the range expected before merits. It may already include them, so treat these figures with care.`),
