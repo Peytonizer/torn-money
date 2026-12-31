@@ -40,11 +40,14 @@ export function percent(value) {
 const dateFormat = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const date = (day) => dateFormat.format(day * 86400000);
 
-export function table(columns, rows, rowProps = () => ({})) {
-  return h('div', { className: 'table-wrap' }, h('table', {},
-    h('thead', {}, h('tr', {}, columns.map(({ label, num }) => h('th', { scope: 'col', className: num ? 'num' : '' }, label)))),
-    h('tbody', {}, rows.map((row) => h('tr', rowProps(row),
-      columns.map(({ cell, num }) => h('td', { className: num ? 'num' : '' }, cell(row))))))));
+export function table(columns, rows, rowProps = () => ({}), { cards = false } = {}) {
+  // With cards, each row becomes a labelled block on narrow screens. Browsers stop treating a
+  // restyled table as a table, so the roles are spelt out for screen readers.
+  const role = (name) => (cards ? { role: name } : {});
+  return h('div', { className: 'table-wrap' }, h('table', cards ? { className: 'cards', role: 'table' } : {},
+    h('thead', role('rowgroup'), h('tr', role('row'), columns.map(({ label, num }) => h('th', { scope: 'col', className: num ? 'num' : '', ...role('columnheader') }, label)))),
+    h('tbody', role('rowgroup'), rows.map((row) => h('tr', { ...role('row'), ...rowProps(row) },
+      columns.map(({ label, cell, num }) => h('td', { className: num ? 'num' : '', 'data-label': label, ...role('cell') }, cell(row))))))));
 }
 
 let listCount = 0;

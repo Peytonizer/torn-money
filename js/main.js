@@ -64,6 +64,20 @@ async function render() {
   }
 }
 
+// Phones keep the app suspended for days. Coming back should show today's advice, not the day it was
+// opened, and restart a check that was cut off.
+const STALE_MS = 10 * 60_000;
+let hiddenAt = null;
+function comeBack() {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  const stale = hiddenAt !== null && Date.now() - hiddenAt > STALE_MS;
+  hiddenAt = null;
+  const onToday = /^(#\/?)?(today)?$/.test(location.hash.replace(/^#\//, ''));
+  if (onToday && (stale || scanner.state.status === 'failed')) render();
+}
+document.addEventListener('visibilitychange', comeBack);
+window.addEventListener('online', comeBack);
+
 torn.setKey(loadKey());
 window.addEventListener('hashchange', () => { render(); page.focus({ preventScroll: true }); window.scrollTo(0, 0); });
 render();

@@ -7,6 +7,7 @@ import { latest, toDay } from '../core/series.js';
 import { spareMoney, valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
+import { keepAwake } from './awake.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
 
 const DEAR = 0.05; // this far above the usual price for the time of year means wait
@@ -90,7 +91,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         { label: 'Paid each', num: true, cell: (row) => edit(row, 'paid', `Price paid for ${row.item?.name}`) },
         { label: 'Worth now, after fees', num: true, cell: (row) => (row.price ? h('span', { className: row.price * (1 - fee) > row.paid ? 'good' : 'bad' }, `${money(row.price * (1 - fee))} (${percent((row.price * (1 - fee)) / row.paid - 1)})`) : 'Unknown') },
         { label: '', cell: (row) => h('button', { onclick: () => saveTrades(settings.trades.filter((trade) => trade.id !== row.id)) }, 'Remove') },
-      ], rows.sort((a, b) => a.sellDay - b.sellDay))));
+      ], rows.sort((a, b) => a.sellDay - b.sellDay), undefined, { cards: true })));
   }
 
   const fresh = new Map(); // item id to its latest prices, or an error
@@ -117,6 +118,9 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     const buy = shareBudget(priced.filter((entry) => entry.price && !entry.dear), spare.budget, LARGEST_FLIP_SHARE);
     const wait = priced.filter((entry) => entry.dear);
     const scanning = scanner.state.status === 'running';
+    let nothingToBuy = 'Nothing passes the checks today. Your money is better off in the bank or stocks.';
+    if (scanning) nothingToBuy = 'Nothing yet. This fills in as items are checked.';
+    else if (now.some((entry) => held.has(entry.itemId))) nothingToBuy = 'Nothing else to buy today.';
     const columns = [
       { label: 'Item', cell: (row) => h('a', { href: `#/flips?item=${row.itemId}&event=${row.eventId}` }, row.item.name) },
       { label: 'Timing', cell: (row) => timing(row) },
@@ -136,28 +140,29 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {
           id: `${row.itemId}-${Date.now()}`, itemId: row.itemId, units: Math.max(1, row.buyUnits), paid: row.price, sellDay: row.sellDay,
         }]) }, 'I bought this') },
-      ], buy) : h('p', {}, scanning ? 'Nothing yet. This fills in as items are checked.' : 'Nothing passes the checks today. Your money is better off in the bank or stocks.'),
+      ], buy, undefined, { cards: true }) : h('p', {}, nothingToBuy),
       wait.length > 0 && h('p', {}, `In season, but dearer than usual for this time of year, so not worth buying yet: ${wait.map((row) => row.item.name).join(', ')}.`),
       h('p', { className: 'muted small' }, 'Extra gain is over what the money would otherwise earn, after the sale fee. Prices are daily averages, so check Torn before buying. With this many items tested, some of these will still be luck: spread your money.'));
     fill(soonPanel, h('h2', {}, 'Coming up in the next 30 days'),
       soon.length ? table([
         ...columns, { label: 'Buy around', num: true, cell: (row) => date(row.buyDay) }, ...evidence,
         { label: 'Sell around', num: true, cell: (row) => date(row.sellDay) },
-      ], soon.filter((row) => byId.has(row.itemId)).map((row) => ({ ...row, item: byId.get(row.itemId) })))
+      ], soon.filter((row) => byId.has(row.itemId)).map((row) => ({ ...row, item: byId.get(row.itemId) })), undefined, { cards: true })
         : h('p', { className: 'muted' }, scanning ? 'Nothing yet.' : 'Nothing passes the checks.'));
   }
 
   let lastDraw = 0;
   function onScan(state) {
+    keepAwake(state.status === 'running');
     if (!isCurrent()) { stop(); return; }
     const minutes = Math.ceil(((state.total - state.done) * 6) / 60);
     progress.className = state.status === 'failed' ? 'bad' : 'muted';
     progress.textContent = {
       idle: '',
-      running: `Checking ${number(state.total)} items against every event: ${number(state.done)} done, up to ${minutes} minute${minutes === 1 ? '' : 's'} left. You can use other pages. If you close the app, it carries on next time.`,
+      running: `Checking ${number(state.total)} items against every event: ${number(state.done)} done, up to ${minutes} minute${minutes === 1 ? '' : 's'} left. You can use other pages, but keep the app on screen. If you leave, it carries on when you come back.`,
       done: `All ${number(state.total)} items checked. Prices below are refreshed each time you open this page.`,
       elsewhere: 'Another tab is checking items. This page shows what it had found when you opened it.',
-      failed: `Checking stopped: ${state.error} It will carry on next time you open this page.`,
+      failed: `Checking stopped: ${state.error} It carries on when you come back to this page.`,
     }[state.status];
     if (state.status !== 'running' || Date.now() - lastDraw > 5000) {
       lastDraw = Date.now();

@@ -14,6 +14,7 @@ export class TornApiError extends Error {
 const DEAD_KEY_CODES = new Set([2, 10, 13, 18]);
 const RATE_LIMIT_CODE = 5;
 const WINDOW_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 /** Dependencies are injectable so the throttle can be tested without waiting. */
 export function createTornClient({
@@ -50,6 +51,8 @@ export function createTornClient({
     const response = await fetch(`${TORN_API}${path}${query ? `?${query}` : ''}`, {
       // A header rather than a query parameter keeps the key out of URLs and logs.
       headers: { Authorization: `ApiKey ${usedKey}` },
+      // A phone waking up can be left with a request that never answers.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const body = await response.json();
     if (body.error) { // Torn reports errors with HTTP 200

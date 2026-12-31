@@ -87,7 +87,8 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
             });
           } else await scan(options);
         } catch (error) {
-          publish({ status: 'failed', error: error.message });
+          // Torn's errors have a code. Anything else is the connection, often a phone locking.
+          publish({ status: 'failed', error: error.code ? error.message : 'the connection was interrupted.' });
         } finally {
           running = null;
         }

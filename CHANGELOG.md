@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 (31 December 2026)
+
+- Phones: Today shows each item as a card, other tables keep their first column in view, and buttons
+  and fields are bigger.
+- The first check keeps the screen on, and resumes by itself after an interruption.
+- Coming back to the app after a while refreshes the Today page.
+- Can be added to a phone's home screen.
+
 ## 0.6.0 (31 December 2026)
 
 - New Today page, shown first: what to buy now, what is coming up, and when to sell what you hold.

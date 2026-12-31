@@ -28,6 +28,9 @@ It only reads Torn's official API. It never buys, sells, travels or does anythin
 3. Open **Today** and leave the app open while it does the first check. If you close it, it carries on
    next time.
 
+On a phone, add the site to your home screen first, then add your key there and choose to remember it:
+the home screen app keeps its own key and data, separate from the browser.
+
 The Seasonal flips page has its own "Return to beat" setting. Today works its own out.
 
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
