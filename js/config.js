@@ -78,6 +78,9 @@ export const FLY_METHODS = {
 // from 20-26 December 2026 and checked on 26-31 December: see the README for how it scored.
 export const SHELF_SPREAD = { rateSpread: 2, waitSpread: 1.1, lastSpread: 1.7 };
 export const LEAVE_DELAYS = Array.from({ length: 13 }, (_, i) => i * 15); // minutes: up to three hours
+// Landings further ahead than this (minutes) are a rough guide. On 26-31 December 2026 forecasts stopped
+// beating each shelf's own average at about three hours, which is also why longer waits are not offered.
+export const ROUGH_AFTER = 180;
 export const LEAVE_MIN_GAIN = 0.2; // extra chance of stock that makes waiting worth suggesting
 export const GOOD_CHANCE = 0.7;
 export const RESTOCK_FEED_MAX_AGE = 45 * 60; // seconds; older habits are not used to forecast
@@ -107,6 +110,10 @@ export const MIN_POSITION = 5_000_000;
 // What a quick flip needs to be shown: a typical gain after fees, a share of past dips that paid, and a
 // limit on the worst one, all measured on trades the rule was not chosen from. Judgements.
 export const DIP_RULES = { minGain: 0.03, minWins: 0.7, worstAllowed: -0.15 };
+
+// Most of one item to suggest for a quick flip, however cheap: it has to be resold within days. Torn
+// publishes no sales volume, so this is a judgement.
+export const QUICK_FLIP_UNITS = 1000;
 
 // Most items to check for a fresh dip each time Today opens. Each costs one request.
 export const DIP_CHECKS = 20;

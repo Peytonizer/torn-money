@@ -105,6 +105,8 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
   drugs. With standard, airstrip and private flights, stock was there 87-90% of the time when it said to
   leave now. When it said to wait, waiting found stock 63-87% of the time, against 22-42% for leaving at once.
 - About a third of landings in that check could not be scored, because the feed had no reading then.
+- Forecasts beat each shelf's own average up to about three hours ahead, and not beyond. Later landings are
+  marked as rough, and waits longer than three hours are not suggested.
 - Many shelves have no forecast at a given moment, and are shown that way.
 - A bazaar deal must beat the cheapest current item market listing as well as the average price.
 - Bazaar sales have no fee, according to players. On 31 December 2026, 38 common items out of 38 paid more

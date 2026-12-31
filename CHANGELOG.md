@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (1 January 2027)
+
+- Quick flips: never more than 1,000 of one item, so cheap items are not suggested by the tens of thousands.
+- Travel: landings more than three hours away are marked as rough guides.
+
 ## 1.5.0 (1 January 2027)
 
 - Travel and Today: the chance of stock when you land, whether to leave now or wait, and what to buy if

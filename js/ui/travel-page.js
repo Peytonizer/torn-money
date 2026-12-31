@@ -67,7 +67,7 @@ export async function travelPage(page, { items, reload, isCurrent }) {
         { label: 'Buy', cell: (trip) => (trip.bag.length ? describeBag(trip.bag) : 'Nothing worth buying in stock') },
         { label: 'Leave', num: true, cell: (trip) => h('span', { className: departure(trip).tone }, departure(trip).short) },
         { label: 'Chance of stock on landing', num: true, cell: (trip) => (trip.landing
-          ? `${departure(trip).odds}${trip.landing.delay ? ` (${departure({ landing: { ...trip.landing, delay: 0, chance: trip.landing.chanceNow } }).odds} if you left now)` : ''}` : 'Unknown') },
+          ? `${departure(trip).odds}${trip.landing.delay ? ` (${departure({ ...trip, landing: { ...trip.landing, delay: 0, chance: trip.landing.chanceNow } }).odds} if you left now)` : ''}` : 'Unknown') },
         { label: 'If it is gone', num: true, cell: (trip) => trip.landing?.backup?.name ?? 'No good backup' },
         { label: 'Take with you', num: true, cell: (trip) => shortMoney(trip.cost) },
         { label: 'Round trip', num: true, cell: (trip) => hours(trip.minutes) },
@@ -77,7 +77,7 @@ export async function travelPage(page, { items, reload, isCurrent }) {
         { label: 'Stock seen', num: true, cell: (trip) => h('span', { className: trip.thin ? 'warn' : '' }, `${number(trip.ageMinutes)} min ago${trip.thin ? ', running low' : ''}`) },
       ], trips, undefined, { cards: true }),
       trips.every((trip) => !trip.landing) && h('p', { className: 'warn' }, 'Restock forecasts are unavailable now, so this shows today’s shelves only.'),
-      h('p', { className: 'muted small' }, 'Likely profit per hour allows for empty shelves and for any wait before you leave. Chances come from how fast each shelf has been selling and how long it stays empty. In a five-day check, stock was there about nine times in ten when this said to leave now, but nothing is certain: look again just before you fly. “Running low” means fewer than ten loads like yours are left. Profit is after the sale fee and any fare, using Torn’s average prices.'),
+      h('p', { className: 'muted small' }, 'Likely profit per hour allows for empty shelves and for any wait before you leave. Chances come from how fast each shelf has been selling and how long it stays empty. In a five-day check, stock was there about nine times in ten when this said to leave now, but nothing is certain: look again just before you fly. Landings more than three hours away are marked “roughly”, because shelves are hard to predict that far ahead. “Running low” means fewer than ten loads like yours are left. Profit is after the sale fee and any fare, using Torn’s average prices.'),
       h('p', { className: 'muted small' }, 'Weapons and armour are left out because their value depends on their stats. Foreign stock comes from players through ', h('a', { href: 'https://yata.yt', rel: 'noopener' }, 'YATA'), ', and restock habits from ', h('a', { href: 'https://github.com/russianrob/torn-foreign-restock', rel: 'noopener' }, 'russianrob'), '.')));
   }
 

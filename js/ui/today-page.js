@@ -1,5 +1,5 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, DIP_CHECKS, LARGEST_FLIP_SHARE, SALE_FEES } from '../config.js';
+import { BANK_RULES, DIP_CHECKS, LARGEST_FLIP_SHARE, QUICK_FLIP_UNITS, SALE_FEES } from '../config.js';
 import { dipNow } from '../core/dips.js';
 import { bestTerm } from '../core/allocate.js';
 import { relativePrice, schedule, shareBudget } from '../core/flips.js';
@@ -140,7 +140,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       const series = await getHistory(dip.itemId).catch(() => null);
       if (!isCurrent()) return;
       const live = series && dipNow({ series, drop: dip.drop, today });
-      quickly.set(dip.itemId, live && { ...live, units: maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap) });
+      quickly.set(dip.itemId, live && { ...live, units: Math.min(QUICK_FLIP_UNITS, maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap)) });
     }
     drawingQuick = false;
     const rows = shareBudget(likely.filter((dip) => quickly.get(dip.itemId))

@@ -1,4 +1,4 @@
-import { COUNTRIES, FLY_METHODS, GOOD_CHANCE, LEAVE_DELAYS, LEAVE_MIN_GAIN, RESTOCK_FEED_MAX_AGE, SALE_FEES, SHELF_SPREAD, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
+import { COUNTRIES, FLY_METHODS, GOOD_CHANCE, LEAVE_DELAYS, LEAVE_MIN_GAIN, RESTOCK_FEED_MAX_AGE, ROUGH_AFTER, SALE_FEES, SHELF_SPREAD, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
 import { maxUnits } from '../core/liquidity.js';
 import { readShelf, stockChances } from '../core/shelf.js';
 import { planTrips } from '../core/travel.js';
@@ -46,18 +46,20 @@ const clock = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-dig
 const chance = (value) => `${Math.min(95, Math.max(5, Math.round(value * 20) * 5))}%`; // finer would be false precision
 
 /** When to leave for a trip, in a few words, with how good the odds are. */
-export function departure({ landing, thin }) {
+export function departure({ landing, thin, minutes }) {
   if (!landing) return { tone: thin ? 'warn' : '', short: 'No forecast', text: thin ? 'Stock is running low, so it may be gone when you land.' : 'This shelf cannot be forecast now, so check stock again before you leave.' };
   const { delay, good, backup } = landing;
-  const plan = backup ? ` If it is gone, buy ${backup.name}.` : '';
+  const rough = delay + minutes / 2 > ROUGH_AFTER;
+  const plan = `${backup ? ` If it is gone, buy ${backup.name}.` : ''}${rough ? ' You would land more than three hours from now, so treat this as a rough guide.' : ''}`;
+  const shown = `${chance(landing.chance)}${rough ? ', roughly' : ''}`;
   const odds = `about a ${chance(landing.chance)} chance of ${good.name} when you land`;
   if (delay) {
     const at = clock.format(Date.now() + delay * 60_000);
-    return { tone: 'warn', short: `Wait until about ${at}`, text: `Wait, and leave about ${at} your time: ${odds}, against ${chance(landing.chanceNow)} if you left now.${plan}`, odds: chance(landing.chance) };
+    return { tone: 'warn', short: `Wait until about ${at}`, text: `Wait, and leave about ${at} your time: ${odds}, against ${chance(landing.chanceNow)} if you left now.${plan}`, odds: shown };
   }
   return landing.chance >= GOOD_CHANCE
-    ? { tone: 'good', short: 'Now', text: `Good time to leave: ${odds}.${plan}`, odds: chance(landing.chance) }
-    : { tone: 'warn', short: 'Risky now', text: `Risky: ${odds}, and waiting up to three hours does not clearly help.${plan}`, odds: chance(landing.chance) };
+    ? { tone: 'good', short: 'Now', text: `Good time to leave: ${odds}.${plan}`, odds: shown }
+    : { tone: 'warn', short: 'Risky now', text: `Risky: ${odds}, and waiting up to three hours does not clearly help.${plan}`, odds: shown };
 }
 
 export const hours = (minutes) => {
