@@ -9,6 +9,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 - **Today**: finds quick flips on items that have just dipped, checks items against every event in the
   background, then lists what to buy now, what is
   coming up, and when to sell the flips you are holding.
+- **Net worth**: how it has grown, where it could be at the end of 2027, and what a target would take.
 - **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
   the money in the bank? Test one item, or scan a whole category for ideas.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
@@ -36,6 +37,8 @@ The Seasonal flips page has its own "Return to beat" setting. Today works its ow
 
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
 or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
+The Net worth page also uses `basic`, `networth` and `personalstats`. With a Public key it still shows
+your daily history, but not today's figure or the breakdown.
 
 ### Your key
 
@@ -73,6 +76,14 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.
+
+## How the net worth estimate works
+
+- It starts from Torn's figure and adds bank interest, stock payouts and any other daily profit you enter.
+- Money is reinvested using the stock and bank plan above, now and each time a deposit ends.
+- Prices, payouts and bank rates are held at today's values, so it is a guide, not a forecast of the market.
+- Torn does not say whether net worth includes a deposit's profit before it ends. The app works it out by
+  comparing Torn's bank figure with your deposit.
 
 ## How travel and deals work
 

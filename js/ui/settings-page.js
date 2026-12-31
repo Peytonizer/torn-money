@@ -10,7 +10,7 @@ const TERMS = [
   ['Data sharing', 'Nobody'],
   ['Purpose of use', 'Personal gain: planning your own investments'],
   ['Key storage and sharing', 'Stored in this browser only, sent only to Torn, not shared'],
-  ['Key access level', 'Public. Limited or custom is optional, to fill in your cash, bank merits and shares'],
+  ['Key access level', 'Public. Limited or custom is optional, to fill in your cash, bank merits, shares and net worth'],
 ];
 
 // Only these are reset. The position, held flips, key and where they sell are the user's own facts.
@@ -90,7 +90,7 @@ export function settingsPage(page) {
     h('section', { className: 'panel' },
       h('h2', {}, 'Torn API key'),
       h('p', {}, 'A ', h('strong', {}, 'Public'), ' key is all this needs. Create one in Torn under Settings, API Keys.'),
-      h('p', {}, 'To have the Stocks and bank page fill in your own position, use a Limited key instead, or a custom key that includes the user selections money, stocks, merits, job and jobpoints.'),
+      h('p', {}, 'To have the Stocks and bank page fill in your own position, use a Limited key instead, or a custom key that includes the user selections money, stocks, merits, job and jobpoints. The Net worth page also needs basic, networth and personalstats.'),
       h('form', { onsubmit: submitKey },
         h('div', { className: 'controls' },
           h('label', { className: 'field' }, 'API key', keyInput),

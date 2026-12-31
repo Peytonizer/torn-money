@@ -9,13 +9,14 @@ import { h } from './ui/dom.js';
 import { dealsPage } from './ui/deals-page.js';
 import { flipsPage } from './ui/flips-page.js';
 import { museumPage } from './ui/museum-page.js';
+import { netWorthPage } from './ui/networth-page.js';
 import { pricesPage } from './ui/prices-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
 import { travelPage } from './ui/travel-page.js';
 
-const ROUTES = { today: todayPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, settings: settingsPage };
+const ROUTES = { today: todayPage, networth: netWorthPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, settings: settingsPage };
 const page = document.getElementById('page');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });

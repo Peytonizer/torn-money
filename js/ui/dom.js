@@ -69,3 +69,25 @@ export function select(label, options, value, onchange) {
     options.map(([key, text]) => h('option', { value: key, selected: String(key) === String(value) }, text)));
   return h('label', { className: 'field' }, label, element);
 }
+
+/** Accepts 1500000, 1,500,000, 1.5m or 2b. Returns null if it is not a number. */
+export function parseAmount(text) {
+  const match = text.trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)$/);
+  if (!match) return null;
+  return Math.round(Number(match[1]) * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2]]);
+}
+
+/** A money field that understands parseAmount's shorthand. `blank` is the value for an empty field. */
+export function amountInput({ value, label, className = '', placeholder = '', onvalue, blank }) {
+  const input = h('input', {
+    type: 'text', inputMode: 'decimal', autocomplete: 'off', className, placeholder,
+    value: value === null || value === undefined ? '' : number(value), 'aria-label': label,
+  });
+  input.addEventListener('change', () => {
+    const parsed = input.value.trim() === '' ? blank : parseAmount(input.value);
+    input.setCustomValidity(parsed === null ? 'Enter a number, such as 1,500,000 or 1.5m' : '');
+    if (parsed === null) input.reportValidity();
+    else onvalue(parsed);
+  });
+  return input;
+}

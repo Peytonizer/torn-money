@@ -19,6 +19,9 @@ export const SALE_FEES = {
 // Bank terms compound at best once per term. 90 days is the longest standard term.
 export const HURDLE_TERM_DAYS = 90;
 
+// The year net worth is planned for. Later years take over once it ends.
+export const GOAL_YEAR = 2027;
+
 export const DEFAULT_SETTINGS = {
   // Reported by weav3r.dev/stocks for a 90-day deposit with all 10 bank merits, checked
   // 2026-12-31. Deliberately a high bar: it is what a flip must beat. Users should set their own.
@@ -40,6 +43,8 @@ export const DEFAULT_SETTINGS = {
   autoFill: false, // reload the position from Torn whenever the page opens
   // How the user flies. `edited` stops Torn's values replacing their own choice.
   travel: { method: 'Standard', capacity: 10, book: false, edited: false },
+  netWorthTarget: 0,
+  extraPerDay: 0, // the user's own figure for profit outside the bank and stocks
   payoutValues: {}, // stock id to the user's own dollar value for one payout
 };
 

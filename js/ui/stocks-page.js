@@ -8,33 +8,12 @@ import { bestSwap, holdReturn } from '../core/swap.js';
 import { valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
+import { amountInput, date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
 
 const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 const when = (seconds) => `${dateTime.format(seconds * 1000)} Torn time`;
 
 const rate = (value) => `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
-
-/** Accepts 1500000, 1,500,000, 1.5m or 2b. Returns null if it is not a number. */
-export function parseAmount(text) {
-  const match = text.trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)$/);
-  if (!match) return null;
-  return Math.round(Number(match[1]) * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2]]);
-}
-
-function amountInput({ value, label, className = '', placeholder = '', onvalue, blank }) {
-  const input = h('input', {
-    type: 'text', inputMode: 'decimal', autocomplete: 'off', className, placeholder,
-    value: value === null || value === undefined ? '' : number(value), 'aria-label': label,
-  });
-  input.addEventListener('change', () => {
-    const parsed = input.value.trim() === '' ? blank : parseAmount(input.value);
-    input.setCustomValidity(parsed === null ? 'Enter a number, such as 1,500,000 or 1.5m' : '');
-    if (parsed === null) input.reportValidity();
-    else onvalue(parsed);
-  });
-  return input;
-}
 
 export async function stocksPage(page, { items, catalogue, isCurrent }) {
   const heading = h('h1', {}, 'Stocks and bank');

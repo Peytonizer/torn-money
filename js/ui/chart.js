@@ -38,8 +38,9 @@ export function dateTicks(from, to) {
 /**
  * Single-series line chart with a hover readout.
  * points: [{day, value}] ascending, where a null value breaks the line; bands: [{from, to}].
+ * From the day `estimateFrom`, the line is dashed.
  */
-export function lineChart({ points, bands = [], ticks, formatValue, formatX, label, height = 300 }) {
+export function lineChart({ points, bands = [], estimateFrom = Infinity, ticks, formatValue, formatX, label, height = 300 }) {
   const width = chartWidth();
   const known = points.filter((point) => point.value !== null);
   if (known.length < 2) return h('p', { className: 'muted' }, 'Not enough data to draw a chart.');
@@ -70,14 +71,18 @@ export function lineChart({ points, bands = [], ticks, formatValue, formatX, lab
   for (const [day, text] of ticks) {
     root.append(svg('text', { x: x(day), y: height - 8, 'text-anchor': 'middle' }, text));
   }
-  let path = '';
-  let drawing = false;
-  for (const point of points) {
-    if (point.value === null) { drawing = false; continue; }
-    path += `${drawing ? 'L' : 'M'}${x(point.day).toFixed(1)} ${y(point.value).toFixed(1)}`;
-    drawing = true;
+  function drawLine(part, className) {
+    let path = '';
+    let drawing = false;
+    for (const point of part) {
+      if (point.value === null) { drawing = false; continue; }
+      path += `${drawing ? 'L' : 'M'}${x(point.day).toFixed(1)} ${y(point.value).toFixed(1)}`;
+      drawing = true;
+    }
+    root.append(svg('path', { class: className, d: path }));
   }
-  root.append(svg('path', { class: 'line', d: path }));
+  drawLine(points.filter((point) => point.day <= estimateFrom), 'line');
+  if (estimateFrom < maxX) drawLine(points.filter((point) => point.day >= estimateFrom), 'line estimate');
 
   const cross = svg('line', { class: 'cross', y1: MARGIN.top, y2: MARGIN.top + plotHeight, visibility: 'hidden' });
   const dot = svg('circle', { class: 'dot', r: 5, visibility: 'hidden' });

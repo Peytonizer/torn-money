@@ -81,7 +81,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       ? `${shortMoney(spare.budget)} is free for flips${spare.bankOpen ? ` after filling the bank to ${shortMoney(spare.limit)}` : ''}. It has to beat ${target}, the best stock block you could buy instead.`
       : `${shortMoney(spare.budget)} is free. The bank has room for it, so a flip has to beat ${target}.`),
     !settings.autoFill && h('p', { className: 'muted' }, 'Enter your cash on the Stocks and bank page, or load it there with a Limited key.'),
-    h('p', {}, h('a', { href: '#/stocks' }, 'See the full stock and bank plan')));
+    h('p', {}, h('a', { href: '#/stocks' }, 'See the full stock and bank plan'), ' or ', h('a', { href: '#/networth' }, 'where your net worth is heading')));
 
   const saveTrades = (trades) => {
     settings = { ...loadSettings(), trades };

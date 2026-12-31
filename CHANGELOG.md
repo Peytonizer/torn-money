@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (31 December 2026)
+
+- Net worth: a chart of the last year from Torn's own records, what has changed since 1 January, and an
+  estimate for the end of 2027 based on the app's bank and stock plan.
+- Set a target to see whether you are on track, or how much more you would need each day.
+
 ## 1.2.1 (31 December 2026)
 
 - New address: <https://torn.noradz.io/>. The old one redirects to it.
