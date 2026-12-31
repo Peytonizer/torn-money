@@ -1,10 +1,11 @@
 import { torn } from '../api/torn.js';
 import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE, SWAP_EXTRA_SALE_GAIN, SWAP_MIN_GAIN } from '../config.js';
 import {
-  bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit, parsePayout, payoutValue,
+  bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit,
 } from '../core/allocate.js';
 import { earlyFinish, pointWorth } from '../core/oilrig.js';
 import { bestSwap, holdReturn } from '../core/swap.js';
+import { valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
@@ -117,14 +118,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
   }
 
   function drawResults() {
-    const stocks = listed.map((stock) => {
-      const payout = parsePayout(stock.description);
-      const override = settings.payoutValues[stock.id];
-      return {
-        ...stock, payout, shares: settings.shares[stock.id] ?? 0, ...settings.holdings[stock.id],
-        value: stock.frequency ? payoutValue(payout, { itemPrices, pointPrice, fee, override }) : null,
-      };
-    });
+    const stocks = valueStocks(listed, settings, { itemPrices, pointPrice, fee });
     const tci = stocks.find((stock) => stock.acronym === 'TCI');
     const ownsTci = Boolean(tci) && tci.shares >= tci.requirement;
     const longest = bestTerm(terms.map((term) => ({ ...term, apr: term.baseApr })));

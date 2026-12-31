@@ -31,13 +31,15 @@ async function fetchRows(client, itemId, fromSeconds, nowSeconds) {
 }
 
 /** Full daily history, cached. Past days never change, so only recent ones are fetched again. */
-export function createHistory({ client, db, now = () => Math.floor(Date.now() / 1000) }) {
+export function createHistory({
+  client, db, now = () => Math.floor(Date.now() / 1000), freshSeconds = HISTORY_FRESH_SECONDS,
+}) {
   const inFlight = new Map();
 
   async function load(itemId) {
     const cached = await db.get('history', itemId);
     const nowSeconds = now();
-    if (cached && nowSeconds - cached.fetchedAt < HISTORY_FRESH_SECONDS) return cached.rows;
+    if (cached && nowSeconds - cached.fetchedAt < freshSeconds) return cached.rows;
     const lastDay = cached?.rows.at(-1)?.day;
     const from = lastDay === undefined ? null : (lastDay - RESETTLE_DAYS) * 86400;
     const fresh = await fetchRows(client, itemId, from, nowSeconds);

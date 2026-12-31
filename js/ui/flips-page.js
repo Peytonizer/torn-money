@@ -1,8 +1,8 @@
 import { HURDLE_TERM_DAYS, SALE_FEES, SCAN_TYPES } from '../config.js';
-import { DEFAULT_GRID, backtest, dailyRate, nextTrade } from '../core/backtest.js';
+import { DEFAULT_GRID, dailyRate } from '../core/backtest.js';
 import { eventWindow } from '../core/events.js';
-import { maxUnits } from '../core/liquidity.js';
-import { latest, median, priceAt, toDay, yearOf } from '../core/series.js';
+import { evaluateFlip } from '../core/flips.js';
+import { median, priceAt, toDay, yearOf } from '../core/series.js';
 import { loadSettings } from '../data/settings.js';
 import { lineChart } from './chart.js';
 import { date, h, itemPicker, money, number, percent, select, shortMoney, table } from './dom.js';
@@ -27,7 +27,7 @@ function currentEvent(events, today) {
   return upcoming[0].event;
 }
 
-export function flipsPage(page, { items, events, getHistory, isCurrent }) {
+export function flipsPage(page, { items, events, getHistory, params, isCurrent }) {
   const settings = loadSettings();
   const today = toDay(Date.now() / 1000);
   const { fee } = SALE_FEES[settings.saleVenue];
@@ -35,7 +35,8 @@ export function flipsPage(page, { items, events, getHistory, isCurrent }) {
   const years = Array.from({ length: settings.lookbackYears + 1 }, (_, i) => yearOf(today) - settings.lookbackYears + i);
   const byName = new Map(items.map((item) => [item.name, item]));
 
-  let event = currentEvent(events, today);
+  let event = events.find((entry) => entry.id === params.get('event')) ?? currentEvent(events, today);
+  const linked = items.find((item) => String(item.id) === params.get('item'));
   let results = new Map(); // item id to row
   let selected = null;
   let sort = 'confidence';
@@ -48,22 +49,9 @@ export function flipsPage(page, { items, events, getHistory, isCurrent }) {
   const stop = h('button', { hidden: true, onclick: () => { run++; stop.hidden = true; status.textContent = 'Stopped. Results so far are below.'; } }, 'Stop');
   let scanType = 'Collectible';
 
-  function evaluate(item, series) {
-    const result = backtest({ series, event, years, fee, hurdleDaily, today });
-    if (result.status !== 'ok') return { item, series, result };
-    // Testing hundreds of items guarantees some lucky ones, so an item that was not predicted in
-    // advance cannot be rated strong.
-    const predicted = event.itemNames.includes(item.name);
-    const confidence = result.confidence === 'strong' && !predicted ? 'moderate' : result.confidence;
-    const price = latest(series, 'price')?.value ?? 0;
-    const units = maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap);
-    return {
-      item, series, result, predicted, confidence, price, units,
-      stake: units * price,
-      extra: units * price * result.medianExcess,
-      next: result.suggested && nextTrade(event, result.suggested, today),
-    };
-  }
+  const evaluate = (item, series) => evaluateFlip({
+    item, series, event, years, fee, hurdleDaily, today, liquidityCap: settings.liquidityCap,
+  });
 
   function drawDetail() {
     const row = results.get(selected);
@@ -236,4 +224,5 @@ export function flipsPage(page, { items, events, getHistory, isCurrent }) {
     detail);
   describeScan();
   openEvent();
+  if (linked) testItems([linked], true);
 }

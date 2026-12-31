@@ -76,3 +76,18 @@ test('history is paged in full, cached, then topped up', async () => {
   assert.equal(calls.length, 4);
   assert.ok(calls[3].from > 86400 * 4990);
 });
+
+test('background requests leave room for the user', async () => {
+  const clock = fakeClock();
+  let sent = 0;
+  const client = createTornClient({ ...clock, fetch: async () => { sent++; return reply({}); } });
+  client.setKey('k');
+  const start = clock.time;
+  for (let i = 0; i < 60; i++) await client.requestInBackground('/x');
+  assert.equal(clock.time, start);
+  await client.request('/click');
+  assert.equal(clock.time, start, 'a click is not held up');
+  await client.requestInBackground('/x');
+  assert.ok(clock.time - start >= 59_000);
+  assert.equal(sent, 62);
+});

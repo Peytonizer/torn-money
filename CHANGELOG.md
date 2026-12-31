@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (31 December 2026)
+
+- New Today page, shown first: what to buy now, what is coming up, and when to sell what you hold.
+- Items are checked against every event in the background. The check resumes if interrupted and
+  repeats monthly.
+- The return a flip must beat is worked out from your bank room and the best stock block for sale.
+
 ## 0.5.1 (31 December 2026)
 
 - Plans now say when job points could end a deposit sooner, including right away.

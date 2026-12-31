@@ -3,6 +3,7 @@ import { applyCalendar } from './core/events.js';
 import { db } from './data/db.js';
 import { createHistory } from './data/history.js';
 import { createCatalogue } from './data/items.js';
+import { createScanner } from './data/scanner.js';
 import { loadKey } from './data/settings.js';
 import { h } from './ui/dom.js';
 import { flipsPage } from './ui/flips-page.js';
@@ -10,11 +11,16 @@ import { museumPage } from './ui/museum-page.js';
 import { pricesPage } from './ui/prices-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
+import { todayPage } from './ui/today-page.js';
 
-const ROUTES = { flips: flipsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, settings: settingsPage };
+const ROUTES = { today: todayPage, flips: flipsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, settings: settingsPage };
 const page = document.getElementById('page');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });
+// The scan judges yearly patterns, so month-old prices do. The Today page refreshes what it shows.
+const scanner = createScanner({
+  db, getHistory: createHistory({ client: { request: torn.requestInBackground }, db, freshSeconds: 30 * 86400 }),
+});
 let visit = 0;
 
 async function loadEvents() {
@@ -30,7 +36,7 @@ async function render() {
   const mine = ++visit;
   const isCurrent = () => mine === visit;
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  const name = Object.hasOwn(ROUTES, path) ? path : 'flips';
+  const name = Object.hasOwn(ROUTES, path) ? path : 'today';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#/${name}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -50,7 +56,7 @@ async function render() {
     const events = await loadEvents();
     if (!isCurrent()) return;
     page.replaceChildren();
-    ROUTES[name](page, { items, events, getHistory, catalogue, client: torn, isCurrent, params: new URLSearchParams(query) });
+    ROUTES[name](page, { items, events, getHistory, catalogue, scanner, client: torn, isCurrent, params: new URLSearchParams(query) });
   } catch (error) {
     if (!isCurrent()) return;
     page.replaceChildren(h('h1', {}, 'Could not load Torn data'), h('p', { className: 'bad' }, error.message),

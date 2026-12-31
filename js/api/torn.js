@@ -1,4 +1,4 @@
-import { REQUESTS_PER_MINUTE, TORN_API } from '../config.js';
+import { BACKGROUND_PER_MINUTE, REQUESTS_PER_MINUTE, TORN_API } from '../config.js';
 
 export class TornApiError extends Error {
   constructor(code, message) {
@@ -60,19 +60,29 @@ export function createTornClient({
     return body;
   }
 
+  async function request(path, params = {}) {
+    try {
+      return await send(path, params);
+    } catch (error) {
+      if (error.code !== RATE_LIMIT_CODE) throw error;
+      await sleep(WINDOW_MS);
+      return send(path, params);
+    }
+  }
+
   return {
     setKey(value) {
       key = value || null;
       deadError = null;
     },
     hasKey: () => Boolean(key),
-    async request(path, params = {}) {
-      try {
-        return await send(path, params);
-      } catch (error) {
-        if (error.code !== RATE_LIMIT_CODE) throw error;
-        await sleep(WINDOW_MS);
-        return send(path, params);
+    request,
+    /** Waits outside the queue until traffic is light, so it never holds up a click. */
+    async requestInBackground(path, params) {
+      for (;;) {
+        sent = sent.filter((time) => now() - time < WINDOW_MS);
+        if (sent.length < BACKGROUND_PER_MINUTE) return request(path, params);
+        await sleep(1000);
       }
     },
   };

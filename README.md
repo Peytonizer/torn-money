@@ -6,6 +6,8 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 
 ## What it does
 
+- **Today**: checks items against every event in the background, then lists what to buy now, what is
+  coming up, and when to sell the flips you are holding.
 - **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
   the money in the bank? Test one item, or scan a whole category for ideas.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
@@ -23,7 +25,10 @@ It only reads Torn's official API. It never buys, sells, travels or does anythin
 
 1. In Torn, open Settings, then API Keys, and create a **Public** key.
 2. Paste it into the app's Settings page.
-3. On the same page, set the yearly return your own bank pays. Flips are judged against it.
+3. Open **Today** and leave the app open while it does the first check. If you close it, it carries on
+   next time.
+
+The Seasonal flips page has its own "Return to beat" setting. Today works its own out.
 
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
 or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
@@ -41,6 +46,8 @@ rather than a web address. It is forgotten when you close the tab unless you cho
   This separates a seasonal effect from an item that simply keeps rising.
 - "Evidence" is a rule of thumb, not a probability. Items found by scanning are capped at Moderate,
   because testing hundreds of items always turns up some lucky ones.
+- Today is stricter than a manual scan: at least six years, a typical extra gain of 5% or more, and no
+  year worse than a 10% loss. Some of what it lists will still be luck.
 - Torn does not publish sales volume. The largest suggested position is an assumption you can change.
 - Today's sale fee is applied to every past year.
 - Event dates follow the 2026 calendar's pattern in earlier years, so they may be a few days out.

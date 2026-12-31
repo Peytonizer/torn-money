@@ -33,9 +33,20 @@ export const DEFAULT_SETTINGS = {
   shares: {}, // stock id to shares held
   holdings: {}, // stock id to {progress, available, paid}, only when loaded from Torn
   rig: null, // oil rig perks and job points, only when loaded from Torn
+  trades: [], // flips the user is holding: {id, itemId, units, paid, sellDay}
   autoFill: false, // reload the position from Torn whenever the page opens
   payoutValues: {}, // stock id to the user's own dollar value for one payout
 };
+
+// The automatic scan skips items where the largest sensible position is worth less than this: not
+// worth the download or the trouble. A judgement.
+export const MIN_POSITION = 5_000_000;
+
+// Most of the flip budget to put in one item, because any single pattern can fail. A judgement.
+export const LARGEST_FLIP_SHARE = 1 / 3;
+
+// Background downloads stay under this, leaving room for whatever the user clicks on.
+export const BACKGROUND_PER_MINUTE = 60;
 
 // How long a cached history is trusted before asking for newer days.
 export const HISTORY_FRESH_SECONDS = 6 * 3600;
