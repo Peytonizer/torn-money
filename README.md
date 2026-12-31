@@ -10,6 +10,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   background, then lists what to buy now, what is
   coming up, and when to sell the flips you are holding.
 - **Net worth**: how it has grown, where it could be at the end of 2027, and what a target would take.
+- **My items**: which of your items are unusually dear now, and which are better held.
 - **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
   the money in the bank? Test one item, or scan a whole category for ideas.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
@@ -38,7 +39,8 @@ The Seasonal flips page has its own "Return to beat" setting. Today works its ow
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
 or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
 The Net worth page also uses `basic`, `networth` and `personalstats`. With a Public key it still shows
-your daily history, but not today's figure or the breakdown.
+your daily history, but not today's figure or the breakdown. My items works with a Public key, or a custom
+key with `inventory` and `display`.
 
 ### Your key
 
@@ -84,6 +86,14 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Prices, payouts and bank rates are held at today's values, so it is a guide, not a forecast of the market.
 - Torn does not say whether net worth includes a deposit's profit before it ends. The app works it out by
   comparing Torn's bank figure with your deposit.
+
+## How My items decides
+
+- "Good to sell now" means at least 8% above the item's median price over the last 30 days, and cheaper two
+  weeks later after at least 70% of past rises that size. It needs five or more of those in three years.
+- In a simulation, about 1% of items with purely random prices passed.
+- Equipped, faction-owned and untradeable items are left out, as is anything already listed for sale.
+- Weapons and armour are listed but not judged, because their price depends on their stats.
 
 ## How travel and deals work
 

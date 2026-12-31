@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (31 December 2026)
+
+- My items: what you own, what it is worth, and whether it is a good time to sell, going by today's price
+  and what happened after past rises. Items you are flipping or that are in season are marked to hold.
+- Today: when one unit costs more than the limit per item, it says so instead of "No spare cash".
+
 ## 1.3.0 (31 December 2026)
 
 - Net worth: a chart of the last year from Torn's own records, what has changed since 1 January, and an

@@ -83,6 +83,13 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     !settings.autoFill && h('p', { className: 'muted' }, 'Enter your cash on the Stocks and bank page, or load it there with a Limited key.'),
     h('p', {}, h('a', { href: '#/stocks' }, 'See the full stock and bank plan'), ' or ', h('a', { href: '#/networth' }, 'where your net worth is heading')));
 
+  function buyLimit({ buyUnits, spend, price }) {
+    if (buyUnits) return `${number(buyUnits)} (${shortMoney(spend)})`;
+    // Each flip gets at most a share of the money, so one unit can cost too much with cash to spare.
+    return spare.budget > 0 && price > spare.budget * LARGEST_FLIP_SHARE
+      ? `None: one costs more than your ${shortMoney(spare.budget * LARGEST_FLIP_SHARE)} limit per item` : 'No spare cash';
+  }
+
   const saveTrades = (trades) => {
     settings = { ...loadSettings(), trades };
     saveSettings(settings);
@@ -144,7 +151,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       rows.length ? table([
         { label: 'Item', cell: (row) => h('a', { href: `#/prices?item=${row.itemId}` }, row.item.name) },
         { label: 'Below usual', num: true, cell: (row) => percent(-row.below) },
-        { label: 'Buy up to', num: true, cell: (row) => (row.buyUnits ? `${number(row.buyUnits)} (${shortMoney(row.spend)})` : 'No spare cash') },
+        { label: 'Buy up to', num: true, cell: (row) => buyLimit(row) },
         { label: 'Price now', num: true, cell: (row) => money(row.price) },
         { label: 'Pay no more than', num: true, cell: (row) => money(Math.min(row.limit, row.price * (1 + row.gain / 2))) }, // keeps half the usual gain
         { label: 'Usual gain', num: true, cell: (row) => percent(row.gain) },
@@ -198,7 +205,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     fill(nowPanel, h('h2', {}, 'Longer flips: buy now'),
       buy.length ? table([
         ...columns,
-        { label: 'Buy up to', num: true, cell: (row) => (row.buyUnits ? `${number(row.buyUnits)} (${shortMoney(row.spend)})` : 'No spare cash') },
+        { label: 'Buy up to', num: true, cell: (row) => buyLimit(row) },
         { label: 'Price now', num: true, cell: (row) => money(row.price) },
         ...evidence,
         { label: 'Sell around', num: true, cell: (row) => `${date(row.sellDay)} (${row.sellDay - row.buyDay} days)` },

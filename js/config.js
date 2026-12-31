@@ -103,6 +103,20 @@ export const DIP_RULES = { minGain: 0.03, minWins: 0.7, worstAllowed: -0.15 };
 // Most items to check for a fresh dip each time Today opens. Each costs one request.
 export const DIP_CHECKS = 20;
 
+// Categories /user/inventory accepts: Torn's OpenAPI 6.29.2, checked 2026-12-31.
+export const INVENTORY_TYPES = [
+  'Collectible', 'Clothing', 'Other', 'Tool', 'Melee', 'Defensive', 'Material', 'Car', 'Primary', 'Secondary',
+  'Book', 'Special', 'Supply Pack', 'Temporary', 'Enhancer', 'Artifact', 'Flower', 'Booster', 'Medical',
+  'Candy', 'Jewelry', 'Alcohol', 'Plushie', 'Drug', 'Energy Drink',
+];
+
+// When an owned item is called good to sell: this far above its usual price, and cheaper `wait` days
+// later after enough of the past rises that size. Judgements.
+export const SELL_RULES = { move: 0.08, wait: 14, minRises: 5, minFell: 0.7 };
+
+// Most owned items to check prices for, dearest stacks first. A new item can cost several requests.
+export const ITEM_CHECKS = 40;
+
 // Most of the flip budget to put in one item, because any single pattern can fail. A judgement.
 export const LARGEST_FLIP_SHARE = 1 / 3;
 
