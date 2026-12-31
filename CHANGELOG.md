@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 (31 December 2026)
+
+- Travel: profit per hour and per trip for every country, from live foreign stock, your carry limit and
+  your cash. The best flight also appears on Today.
+- Deals: bazaar listings cheap enough to resell, checked in batches when you ask.
+- Deals: what opening each box or pack is worth on average, from Torn's published odds.
+- Shorter menu names, to fit phones.
+
 ## 0.6.3 (31 December 2026)
 
 - Settings: a button to reset the assumptions, leaving your key, position and held flips alone.

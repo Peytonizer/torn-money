@@ -35,8 +35,52 @@ export const DEFAULT_SETTINGS = {
   rig: null, // oil rig perks and job points, only when loaded from Torn
   trades: [], // flips the user is holding: {id, itemId, units, paid, sellDay}
   autoFill: false, // reload the position from Torn whenever the page opens
+  // How the user flies. `edited` stops Torn's values replacing their own choice.
+  travel: { method: 'Standard', capacity: 10, book: false, edited: false },
   payoutValues: {}, // stock id to the user's own dollar value for one payout
 };
+
+// One-way base minutes, checked 2026-12-31: torntravel.com/handbook/destinations-overview and
+// torn.ing/flight-times agree to within a minute. Real flights vary by about 3% either way.
+// `code` is YATA's. Fares are the handbook's, for a round trip or one way it does not say, so the
+// app charges them once per trip and calls the profit approximate.
+export const COUNTRIES = [
+  { code: 'mex', name: 'Mexico', minutes: 25, fare: 2_760 },
+  { code: 'cay', name: 'Cayman Islands', minutes: 33, fare: 3_720 },
+  { code: 'can', name: 'Canada', minutes: 39, fare: 4_360 },
+  { code: 'haw', name: 'Hawaii', minutes: 127, fare: 14_250 },
+  { code: 'uni', name: 'United Kingdom', minutes: 151, fare: 16_920 },
+  { code: 'arg', name: 'Argentina', minutes: 158, fare: 17_770 },
+  { code: 'swi', name: 'Switzerland', minutes: 166, fare: 18_620 },
+  { code: 'jap', name: 'Japan', minutes: 213, fare: 23_930 },
+  { code: 'chi', name: 'China', minutes: 229, fare: 25_740 },
+  { code: 'uae', name: 'UAE', minutes: 257, fare: 26_700 },
+  { code: 'sou', name: 'South Africa', minutes: 282, fare: 31_590 },
+];
+
+// Same sources. Base capacity is before suitcases, faction and job perks. Free flights with an
+// airstrip are reported; free private flights are assumed. Names are Torn's own.
+export const FLY_METHODS = {
+  Standard: { label: 'Standard', time: 1, capacity: 10, paysFare: true },
+  Airstrip: { label: 'Airstrip', time: 0.7, capacity: 15 },
+  Private: { label: 'Private jet (WLT)', time: 0.5, capacity: 15 },
+  Business: { label: 'Business class ticket', time: 0.3, capacity: 15, ticket: 'Business Class Ticket' },
+};
+export const TRAVEL_BOOK_TIME = 0.75; // "Mailing Yourself Abroad" cuts flights by 25%: same sources
+
+// Weapons and armour sell on their individual stats, so an average price says little about them.
+export const UNEVEN_TYPES = ['Primary', 'Secondary', 'Melee', 'Defensive'];
+
+// Stock under this many full loads may well be gone by the time you land. A judgement.
+export const THIN_STOCK_LOADS = 10;
+
+// Bazaar deals: everyday items sold in bulk, checked in batches to go easy on weav3r.dev.
+export const DEAL_TYPES = [
+  'Alcohol', 'Booster', 'Candy', 'Drug', 'Energy Drink', 'Enhancer', 'Flower', 'Medical', 'Plushie',
+  'Special', 'Supply Pack', 'Temporary',
+];
+export const DEAL_BATCH = 25;
+export const MIN_DEAL_PROFIT = 100_000;
 
 // The automatic scan skips items where the largest sensible position is worth less than this: not
 // worth the download or the trouble. A judgement.

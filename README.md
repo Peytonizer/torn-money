@@ -16,10 +16,10 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   whether another bank merit or the TCI block is worth it, and whether to sell a block for a better one.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
+- **Travel**: what each flight could earn with what is on foreign shelves now, and with full shelves.
+- **Deals**: bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
-Planned: containers, travel and underpriced listings.
-
-It only reads Torn's official API. It never buys, sells, travels or does anything else in the game.
+It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.
 
 ## Getting started
 
@@ -40,6 +40,10 @@ or a custom key that includes the user selections `money`, `stocks`, `merits`, `
 
 The app runs entirely in your browser. Your key is sent only to `api.torn.com`, in a request header
 rather than a web address. It is forgotten when you close the tab unless you choose to remember it.
+
+Two player-run sites supply data Torn's API does not: [YATA](https://yata.yt) for foreign stock and
+[weav3r.dev](https://weav3r.dev) for bazaar listings. They never receive your key or anything about your
+account. Like any site, they can see your internet address, and weav3r.dev sees which items are checked.
 
 ## How to read the results
 
@@ -65,6 +69,14 @@ rather than a web address. It is forgotten when you close the tab unless you cho
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.
+
+## How travel and deals work
+
+- Flight times and carry limits come from player guides. Real flights vary by about 3%.
+- Foreign stock changes while you fly. Restocks are not predicted.
+- A bazaar deal must beat the cheapest current item market listing as well as the average price.
+- Box values are averages from Torn's published odds. Weapon and armour caches are left out, because
+  their contents sell on individual bonuses.
 
 ## Running it locally
 

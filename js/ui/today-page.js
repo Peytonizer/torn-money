@@ -8,6 +8,7 @@ import { spareMoney, valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { keepAwake } from './awake.js';
+import { currentTrips, describeBag, hours, refreshTraveller } from './trips.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
 
 const DEAR = 0.05; // this far above the usual price for the time of year means wait
@@ -28,7 +29,8 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const soonPanel = h('section', { className: 'panel' });
   const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
-  page.append(h('h1', {}, 'Today'), progress, heldPanel, nowPanel, soonPanel, moneyPanel);
+  const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight now'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
+  page.append(h('h1', {}, 'Today'), progress, heldPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
   let spare;
   try {
@@ -50,6 +52,22 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     status.textContent = error.message;
     return;
   }
+
+  // Not awaited: a slow third party should not hold up the rest of the page.
+  (async () => {
+    let content;
+    try {
+      await refreshTraveller();
+      const [best] = await currentTrips(items);
+      content = best?.profit > 0
+        ? [h('p', {}, h('strong', {}, `${best.country}: `), `buy ${describeBag(best.bag)}. About ${shortMoney(best.profit)} profit for a ${hours(best.minutes)} round trip, or ${shortMoney(best.perHour)} an hour. Take ${shortMoney(best.cost)}.`),
+          best.thin && h('p', { className: 'warn' }, 'Stock is running low, so it may be gone when you land.')]
+        : [h('p', {}, `No flight makes a profit with what is in stock now${settings.cash ? ` and the ${shortMoney(settings.cash)} you have` : ''}.`)];
+    } catch (error) {
+      content = [h('p', { className: 'muted' }, error.message)];
+    }
+    if (isCurrent()) fill(tripPanel, h('h2', {}, 'Best flight now'), content, h('p', {}, h('a', { href: '#/travel' }, 'Compare every country')));
+  })();
 
   const target = `${Math.round(spare.hurdleApr * 100)}% a year`;
   fill(moneyPanel, h('h2', {}, 'Your money'),

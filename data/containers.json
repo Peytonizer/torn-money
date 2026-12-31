@@ -1,0 +1,191 @@
+{
+ "source": "Torn's odds disclosure (torn.com/rules.php), read via torn.ing/pack-odds",
+ "checked": "2026-12-31",
+ "note": "Average number of each item per opening. Lint is left out of Coin Purse: about 1 in 90,000, with no market price.",
+ "containers": [
+  {
+   "name": "Box of Medical Supplies",
+   "cash": 0,
+   "items": {
+    "Empty Blood Bag": 5.0,
+    "First Aid Kit": 7.5,
+    "Morphine": 5.0,
+    "Small First Aid Kit": 12.5
+   }
+  },
+  {
+   "name": "Drug Pack",
+   "cash": 0,
+   "items": {
+    "Vicodin": 5.0,
+    "Xanax": 5.0
+   }
+  },
+  {
+   "name": "Box of Grenades",
+   "cash": 0,
+   "items": {
+    "Grenade": 50.0,
+    "HEG": 50.0
+   }
+  },
+  {
+   "name": "Goodie Bag",
+   "cash": 0,
+   "items": {
+    "Bag of Candy Kisses": 1.764706,
+    "Bag of Chocolate Truffles": 1.764706,
+    "Bag of Sherbet": 1.764706,
+    "Bag of Tootsie Rolls": 1.764706,
+    "Bottle of Kandy Kane": 1.764706,
+    "Bottle of Minty Mayhem": 1.764706,
+    "Bottle of Mistletoe Madness": 1.764706,
+    "Bottle of Pumpkin Brew": 1.764706,
+    "Bottle of Stinky Swamp Punch": 1.764706,
+    "Bottle of Wicked Witch": 1.764706,
+    "Can of Munster": 1.764706,
+    "Can of Red Cow": 1.764706,
+    "Can of Rockstar Rudolph": 1.764706,
+    "Can of Santa Shooters": 1.764706,
+    "Can of Taurine Elite": 1.764706,
+    "Can of X-MASS": 1.764706,
+    "Jawbreaker": 1.764706
+   }
+  },
+  {
+   "name": "Tin of Treats",
+   "cash": 0,
+   "items": {
+    "Bag of Candy Kisses": 1.0,
+    "Bag of Chocolate Truffles": 1.0,
+    "Bag of Sherbet": 1.0,
+    "Bag of Tootsie Rolls": 1.0,
+    "Jawbreaker": 1.0,
+    "Pixie Sticks": 1.0
+   }
+  },
+  {
+   "name": "Six-Pack of Alcohol",
+   "cash": 0,
+   "items": {
+    "Bottle of Kandy Kane": 1.0,
+    "Bottle of Minty Mayhem": 1.0,
+    "Bottle of Mistletoe Madness": 1.0,
+    "Bottle of Pumpkin Brew": 1.0,
+    "Bottle of Stinky Swamp Punch": 1.0,
+    "Bottle of Wicked Witch": 1.0
+   }
+  },
+  {
+   "name": "Six-Pack of Energy Drink",
+   "cash": 0,
+   "items": {
+    "Can of Munster": 1.0,
+    "Can of Red Cow": 1.0,
+    "Can of Rockstar Rudolph": 1.0,
+    "Can of Santa Shooters": 1.0,
+    "Can of Taurine Elite": 1.0,
+    "Can of X-MASS": 1.0
+   }
+  },
+  {
+   "name": "Denim Cache",
+   "cash": 0,
+   "items": {
+    "Denim Cap": 0.166667,
+    "Denim Jacket": 0.166667,
+    "Denim Jeans": 0.166667,
+    "Denim Shirt": 0.166667,
+    "Denim Shoes": 0.166667,
+    "Denim Vest": 0.166667
+   }
+  },
+  {
+   "name": "Old Wallet",
+   "cash": 50.0,
+   "items": {
+    "Driver's License": 0.6602,
+    "Receipt": 0.465021,
+    "Credit Card": 0.290246,
+    "Family Photo": 0.066,
+    "Medical Bill": 0.066,
+    "Bank Statement": 0.0396,
+    "Subway Pass": 0.0132
+   }
+  },
+  {
+   "name": "Cardholder",
+   "cash": 0,
+   "items": {
+    "Credit Card": 1.130228,
+    "Driver's License": 0.7103,
+    "Subway Pass": 0.0219,
+    "Lawyer's Business Card": 0.0109
+   }
+  },
+  {
+   "name": "Billfold",
+   "cash": 1600.0,
+   "items": {
+    "Credit Card": 1.088347,
+    "Driver's License": 0.5173,
+    "Receipt": 0.404795,
+    "Medical Bill": 0.1149,
+    "Bank Statement": 0.069,
+    "Business Class Ticket": 0.0011,
+    "Feathery Hotel Coupon": 0.0011
+   }
+  },
+  {
+   "name": "Coin Purse",
+   "cash": 14.0,
+   "items": {
+    "Receipt": 1.147837,
+    "Lipstick": 0.5595,
+    "Credit Card": 0.245956,
+    "Driver's License": 0.2238,
+    "Lollipop": 0.056
+   }
+  },
+  {
+   "name": "Zip Wallet",
+   "cash": 225.0,
+   "items": {
+    "Credit Card": 0.678413,
+    "Driver's License": 0.5612,
+    "Receipt": 0.527009,
+    "Medical Bill": 0.0561,
+    "Bank Statement": 0.0337,
+    "Cannabis": 0.0337,
+    "Ecstasy": 0.0337,
+    "LSD": 0.0337,
+    "Shrooms": 0.0337,
+    "Subway Pass": 0.0112
+   }
+  },
+  {
+   "name": "Clutch",
+   "cash": 850.0,
+   "items": {
+    "Credit Card": 0.642256,
+    "Driver's License": 0.5313,
+    "Pepper Spray": 0.2125,
+    "Receipt": 0.249475,
+    "Cell Phone": 0.1594,
+    "Lipstick": 0.1594,
+    "Tampon": 0.1594,
+    "Car Keys": 0.1063,
+    "Cosmetics Case": 0.1063,
+    "Medical Bill": 0.085,
+    "Bank Statement": 0.0531,
+    "Taser": 0.0531,
+    "Butterfly Knife": 0.0106
+   }
+  },
+  {
+   "name": "Stash Box",
+   "cash": 50000.0,
+   "items": {}
+  }
+ ]
+}
