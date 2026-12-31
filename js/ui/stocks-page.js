@@ -1,0 +1,219 @@
+import { torn } from '../api/torn.js';
+import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE } from '../config.js';
+import {
+  bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit, parsePayout, payoutValue,
+} from '../core/allocate.js';
+import { loadPosition } from '../data/position.js';
+import { loadSettings, saveSettings } from '../data/settings.js';
+import { date, h, money, number, select, shortMoney, table } from './dom.js';
+
+const rate = (value) => `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
+
+/** Accepts 1500000, 1,500,000, 1.5m or 2b. Returns null if it is not a number. */
+export function parseAmount(text) {
+  const match = text.trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)$/);
+  if (!match) return null;
+  return Math.round(Number(match[1]) * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2]]);
+}
+
+function amountInput({ value, label, className = '', placeholder = '', onvalue, blank }) {
+  const input = h('input', {
+    type: 'text', inputMode: 'decimal', autocomplete: 'off', className, placeholder,
+    value: value === null || value === undefined ? '' : number(value), 'aria-label': label,
+  });
+  input.addEventListener('change', () => {
+    const parsed = input.value.trim() === '' ? blank : parseAmount(input.value);
+    input.setCustomValidity(parsed === null ? 'Enter a number, such as 1,500,000 or 1.5m' : '');
+    if (parsed === null) input.reportValidity();
+    else onvalue(parsed);
+  });
+  return input;
+}
+
+export async function stocksPage(page, { items, catalogue, isCurrent }) {
+  const heading = h('h1', {}, 'Stocks and bank');
+  const loading = h('p', { className: 'status', role: 'status' }, 'Loading stocks and bank rates…');
+  page.append(heading, loading);
+  let listed;
+  let terms;
+  let pointPrice;
+  try {
+    [listed, terms, pointPrice] = await Promise.all([
+      catalogue.getStocks(), catalogue.getBankTerms(), catalogue.getPointPrice(),
+    ]);
+  } catch (error) {
+    loading.className = 'status bad';
+    loading.textContent = error.message;
+    return;
+  }
+  if (!isCurrent()) return;
+  loading.remove();
+
+  const settings = loadSettings();
+  const { fee } = SALE_FEES[settings.saleVenue];
+  const itemPrices = new Map(items.map((item) => [item.name.toLowerCase(), item.marketPrice]));
+  const position = h('section', { className: 'panel' });
+  const output = h('div');
+  let notice = null;
+  let deposit = null;
+
+  function update(changes) {
+    Object.assign(settings, changes);
+    // Re-read first, so a change made in another tab is not overwritten.
+    saveSettings({ ...loadSettings(), ...changes });
+    drawResults();
+  }
+
+  async function fillIn(event) {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const result = await loadPosition({ client: torn, catalogue });
+    if (!isCurrent()) return;
+    deposit = result.deposit;
+    const filled = Object.keys(result.position).length > 0;
+    notice = {
+      tone: result.problems.length ? 'bad' : 'good',
+      text: result.problems.length
+        ? `${filled ? 'Some details could not be loaded.' : 'Nothing could be loaded.'} This needs a Limited key, or a custom key with money, stocks and merits. ${[...new Set(result.problems)].join(' ')}`
+        : 'Filled in from Torn. Cash is your wallet, vault and Cayman balance.',
+    };
+    update(result.position);
+    drawPosition();
+  }
+
+  function drawPosition() {
+    position.replaceChildren(
+      h('h2', {}, 'Your position'),
+      h('div', { className: 'controls' },
+        h('label', { className: 'field' }, 'Cash to invest', amountInput({
+          value: settings.cash, label: 'Cash to invest', placeholder: 'e.g. 1.5b', blank: 0, onvalue: (cash) => update({ cash }),
+        })),
+        select('Bank merits', Array.from({ length: BANK_RULES.maxMerits + 1 }, (_, i) => [i, `${i} of ${BANK_RULES.maxMerits}`]), settings.merits, (value) => update({ merits: Number(value) })),
+        h('button', { onclick: fillIn }, 'Fill in from Torn')),
+      h('label', { className: 'check' },
+        h('input', { type: 'checkbox', checked: settings.bankBusy, onchange: (event) => update({ bankBusy: event.currentTarget.checked }) }),
+        'I have a bank deposit running, so I cannot add to it'),
+      h('p', { className: 'muted small' }, 'Filling in needs a Limited or custom key. With a Public key, type your details here and your shares in the table below. They are saved only in this browser.'),
+      notice && h('p', { className: `status ${notice.tone}`, role: 'status' }, notice.text),
+      deposit && h('p', {}, `Your deposit of ${shortMoney(deposit.amount)} pays ${shortMoney(deposit.profit)} on ${date(Math.floor(deposit.until / 86400))}. Torn gives its rate as ${deposit.interest_rate}%.`));
+  }
+
+  function drawResults() {
+    const stocks = listed.map((stock) => {
+      const payout = parsePayout(stock.description);
+      const override = settings.payoutValues[stock.id];
+      return {
+        ...stock, payout, shares: settings.shares[stock.id] ?? 0,
+        value: stock.frequency ? payoutValue(payout, { itemPrices, pointPrice, fee, override }) : null,
+      };
+    });
+    const tci = stocks.find((stock) => stock.acronym === 'TCI');
+    const ownsTci = Boolean(tci) && tci.shares >= tci.requirement;
+    const longest = bestTerm(terms.map((term) => ({ ...term, apr: term.baseApr })));
+    const { baseApr } = longest;
+    const apr = bankApr(baseApr, settings.merits, ownsTci, BANK_RULES);
+    const bankRoom = settings.bankBusy ? 0 : BANK_RULES.depositLimit;
+    const plan = bestPlan({
+      capital: settings.cash, stocks, tci, baseApr, merits: settings.merits, bankRoom, rules: BANK_RULES,
+    });
+    const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
+    const oddRate = baseApr < EXPECTED_BASE_APR.low || baseApr > EXPECTED_BASE_APR.high;
+
+    const lines = [];
+    if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate.`));
+    if (plan.deposit > 0) lines.push(h('li', {}, h('strong', {}, `Bank ${shortMoney(plan.deposit)} `), `for ${longest.days} days at ${rate(planApr)} a year: ${shortMoney((plan.deposit * planApr * longest.days) / 365)} profit when it ends.`));
+    for (const item of plan.purchases) {
+      lines.push(h('li', {}, h('strong', {}, `Buy ${number(item.shares)} ${item.stock.acronym} `),
+        `for ${shortMoney(item.cost)}, to reach ${item.target} block${item.target === 1 ? '' : 's'}: ${shortMoney(item.income)} a year (${rate(item.rate)}).`));
+    }
+    if (settings.cash && plan.spare >= 1) lines.push(h('li', {}, `${shortMoney(plan.spare)} left over. It does not reach another block${settings.bankBusy ? ' and the bank is in use' : ''}.`));
+
+    const merit = nextMerit({
+      deposit: settings.bankBusy ? BANK_RULES.depositLimit : Math.min(settings.cash, BANK_RULES.depositLimit),
+      baseApr, merits: settings.merits, hasTci: ownsTci, rules: BANK_RULES,
+    });
+    const tciGain = BANK_RULES.depositLimit * (bankApr(baseApr, settings.merits, true, BANK_RULES) - bankApr(baseApr, settings.merits, false, BANK_RULES));
+    const tciCost = tci ? tci.requirement * tci.price : 0;
+
+    const paying = stocks.filter((stock) => stock.frequency > 0).map((stock) => {
+      const owned = blocksOwned(stock.requirement, stock.shares);
+      return { ...stock, owned, next: blockOption({ ...stock, value: stock.value ?? 0 }, owned + 1) };
+    }).sort((a, b) => (b.value === null ? -1 : b.next.rate) - (a.value === null ? -1 : a.next.rate));
+    const passive = stocks.filter((stock) => stock.frequency === 0);
+    const sharesInput = (stock) => amountInput({
+      value: stock.shares || null, label: `${stock.acronym} shares you own`, className: 'short', placeholder: '0', blank: 0,
+      onvalue: (shares) => update({ shares: { ...settings.shares, [stock.id]: shares } }),
+    });
+
+    output.replaceChildren(
+      h('section', { className: 'panel' },
+        h('h2', {}, 'Best use of your cash'),
+        settings.cash ? h('div', {},
+          h('ul', { className: 'plan' }, lines),
+          h('p', {}, h('strong', {}, `${shortMoney(plan.income)} a year, or ${rate(plan.rate)}.`),
+            ' This assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time.'),
+          h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. Shares you already own are left alone.`))
+          : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
+      h('section', { className: 'panel' },
+        h('h2', {}, 'Bank'),
+        oddRate && h('p', { className: 'bad' }, `Torn lists a best rate of ${rate(baseApr)}, outside the range expected before merits. It may already include them, so treat these figures with care.`),
+        table([
+          { label: 'Term', cell: (term) => `${term.days} days` },
+          { label: 'Listed yearly rate', num: true, cell: (term) => rate(term.baseApr) },
+          { label: `With your ${settings.merits} merit${settings.merits === 1 ? '' : 's'}${ownsTci ? ' and TCI' : ''}`, num: true, cell: (term) => rate(bankApr(term.baseApr, settings.merits, ownsTci, BANK_RULES)) },
+          { label: `Profit on ${shortMoney(BANK_RULES.depositLimit)}`, num: true, cell: (term) => shortMoney((BANK_RULES.depositLimit * bankApr(term.baseApr, settings.merits, ownsTci, BANK_RULES) * term.days) / 365) },
+        ], terms),
+        h('h3', {}, 'Is another bank merit worth it?'),
+        h('p', {}, merit
+          ? (merit.gain > 0
+            ? `Level ${merit.level} costs ${merit.cost} merit${merit.cost === 1 ? '' : 's'} and adds about ${shortMoney(merit.gain)} a year on ${settings.bankBusy ? 'a full deposit' : 'the cash you entered'}, or ${shortMoney(merit.gainPerMerit)} for each merit spent. Compare that with what those merits would do elsewhere.`
+            : 'Bank merits earn nothing until you have money to deposit.')
+          : 'You already have all 10.'),
+        tci && !ownsTci && h('div', {},
+          h('h3', {}, 'Is TCI worth it?'),
+          h('p', {}, `On a full ${shortMoney(BANK_RULES.depositLimit)} deposit it adds about ${shortMoney(tciGain)} a year for ${shortMoney(tciCost)} of shares: a ${rate(tciGain / tciCost)} return.`)),
+        h('p', {}, h('button', { onclick: (event) => {
+          saveSettings({ ...loadSettings(), hurdleApr: apr });
+          event.currentTarget.textContent = 'Saved for Seasonal flips';
+          event.currentTarget.disabled = true;
+        } }, `Make flips beat ${rate(apr)} a year`)),
+        h('p', { className: 'muted small' }, 'Assumed from player sources, not stated by Torn: each merit adds 5% of the listed rate, TCI multiplies the result by 1.1, and deposits stop at $2b.')),
+      h('section', { className: 'panel' },
+        h('h2', {}, 'Stocks that pay'),
+        h('p', { className: 'muted small' }, `Return is for the next block you could buy. Each extra block costs twice the last for the same payout. Items are valued at market price less your ${SALE_FEES[settings.saleVenue].label.toLowerCase()} sale fee. If Torn's payout has no market price, enter what it is worth to you.`),
+        table([
+          { label: 'Stock', cell: (stock) => h('span', { title: stock.name }, stock.acronym) },
+          { label: 'Pays', cell: (stock) => `${stock.description}, every ${stock.frequency} days` },
+          { label: 'Payout value', num: true, cell: (stock) => (
+            stock.payout.type === 'cash' || (stock.value !== null && settings.payoutValues[stock.id] === undefined)
+              ? money(Math.round(stock.value))
+              : amountInput({
+                value: settings.payoutValues[stock.id], label: `Your value for one ${stock.acronym} payout`, className: 'short', placeholder: 'Your value', blank: undefined,
+                onvalue: (value) => {
+                  const payoutValues = { ...settings.payoutValues };
+                  if (value === undefined) delete payoutValues[stock.id];
+                  else payoutValues[stock.id] = value;
+                  update({ payoutValues });
+                },
+              })) },
+          { label: 'Shares you own', num: true, cell: sharesInput },
+          { label: 'Blocks', num: true, cell: (stock) => String(stock.owned) },
+          { label: 'Next block costs', num: true, cell: (stock) => shortMoney(stock.next.cost) },
+          { label: 'Yearly return', num: true, cell: (stock) => (stock.value === null ? 'Not valued' : h('span', { className: stock.next.rate > apr ? 'good' : '' }, rate(stock.next.rate))) },
+        ], paying),
+        h('h3', {}, 'Stocks with a perk instead'),
+        h('p', { className: 'muted small' }, 'These have no payout to value, so apart from TCI the plan ignores them.'),
+        table([
+          { label: 'Stock', cell: (stock) => h('span', { title: stock.name }, stock.acronym) },
+          { label: 'Perk', cell: (stock) => stock.description },
+          { label: 'Shares you own', num: true, cell: sharesInput },
+          { label: 'Block costs', num: true, cell: (stock) => shortMoney(stock.requirement * stock.price) },
+        ], passive)));
+  }
+
+  page.append(
+    h('p', { className: 'muted' }, 'Where new cash earns the most over a year.'),
+    position, output);
+  drawPosition();
+  drawResults();
+}

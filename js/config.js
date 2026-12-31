@@ -25,6 +25,12 @@ export const DEFAULT_SETTINGS = {
   lookbackYears: 8,
   // An assumption, not a measurement: the API has no sales volume. See core/liquidity.js.
   liquidityCap: 0.001,
+  // The user's own position, typed in or loaded with a Limited key. Never leaves the browser.
+  cash: 0,
+  merits: 0,
+  bankBusy: false,
+  shares: {}, // stock id to shares held
+  payoutValues: {}, // stock id to the user's own dollar value for one payout
 };
 
 // How long a cached history is trusted before asking for newer days.
@@ -36,3 +42,15 @@ export const SCAN_TYPES = [
   'Alcohol', 'Artifact', 'Booster', 'Candy', 'Clothing', 'Collectible', 'Drug', 'Energy Drink',
   'Enhancer', 'Flower', 'Jewelry', 'Medical', 'Other', 'Plushie', 'Special', 'Supply Pack',
 ];
+
+// Bank rules, checked 2026-12-31. Not stated by Torn's API; the UI shows them as assumptions.
+// Merits: wiki.torn.com/wiki/Merit and torn.ing/bank. TCI multiplying on top of merits: a Torn
+// forum formula and greasyfork.org script 529953. Deposit limit: wiki.torn.com/wiki/Bank.
+export const BANK_RULES = { meritStep: 0.05, maxMerits: 10, tciBonus: 0.1, depositLimit: 2_000_000_000 };
+
+// The API does not say whether its rates include merits. Trackers put the 90-day base at about 49%
+// on 2026-12-31, so a best rate outside this range gets a warning instead of silent trust.
+export const EXPECTED_BASE_APR = { low: 0.2, high: 0.65 };
+
+// Fraction of sale value. Source: wiki.torn.com/wiki/Stock_Market, checked 2026-12-31.
+export const SHARE_SALE_FEE = 0.001;

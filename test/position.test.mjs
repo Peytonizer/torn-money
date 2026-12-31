@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { loadPosition } from '../js/data/position.js';
+
+const catalogue = { getBankMeritId: async () => 4 };
+const now = () => 1000;
+
+test('a full position is read, leaving out company and faction money', async () => {
+  const replies = {
+    '/user/money': { money: { wallet: 1, vault: 10, cayman_bank: 100, company: 5000, faction: { money: 9000 }, city_bank: { until: 2000 } } },
+    '/user/stocks': { stocks: [{ id: 15, shares: 20 }] },
+    '/user/merits': { merits: { upgrades: [{ id: 3, level: 9 }, { id: 4, level: 6 }] } },
+  };
+  const result = await loadPosition({ client: { request: async (path) => replies[path] }, catalogue, now });
+  assert.deepEqual(result.position, { cash: 111, bankBusy: true, shares: { 15: 20 }, merits: 6 });
+  assert.deepEqual(result.problems, []);
+});
+
+test('a key without access leaves typed values alone', async () => {
+  const client = { request: async (path) => {
+    if (path === '/user/merits') return { merits: { upgrades: [] } };
+    throw new Error('Access level of this key is not high enough');
+  } };
+  const result = await loadPosition({ client, catalogue, now });
+  assert.deepEqual(result.position, { merits: 0 });
+  assert.equal(result.problems.length, 2);
+});

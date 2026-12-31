@@ -10,8 +10,10 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   the money in the bank? Test one item, or scan a whole category for ideas.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
   marked.
+- **Stocks and bank**: the split between stock blocks and the bank that earns the most in a year,
+  and whether another bank merit or the TCI block is worth it.
 
-Planned: a stock and bank optimiser, museum sets, containers, travel and underpriced listings.
+Planned: museum sets, containers, travel and underpriced listings.
 
 It only reads Torn's official API. It never buys, sells, travels or does anything else in the game.
 
@@ -20,6 +22,9 @@ It only reads Torn's official API. It never buys, sells, travels or does anythin
 1. In Torn, open Settings, then API Keys, and create a **Public** key.
 2. Paste it into the app's Settings page.
 3. On the same page, set the yearly return your own bank pays. Flips are judged against it.
+
+A Public key is enough. To fill in your cash, bank merits and shares automatically, use a Limited key,
+or a custom key that includes the user selections `money`, `stocks` and `merits`.
 
 ### Your key
 
@@ -37,6 +42,15 @@ rather than a web address. It is forgotten when you close the tab unless you cho
 - Torn does not publish sales volume. The largest suggested position is an assumption you can change.
 - Today's sale fee is applied to every past year.
 - Event dates follow the 2026 calendar's pattern in earlier years, so they may be a few days out.
+
+## How the stock and bank plan works
+
+- Stock requirements, payouts, prices and bank rates come live from Torn.
+- Torn does not publish some rules, so these come from the wiki and player guides: each extra block
+  costs twice the last, each bank merit adds 5% of the listed rate, TCI multiplies the result by 1.1,
+  and deposits stop at $2b.
+- Payouts with no market price, such as energy, count for nothing until you enter your own value.
+- Share price changes are not predicted.
 
 ## Running it locally
 

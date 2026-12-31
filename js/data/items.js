@@ -1,9 +1,10 @@
 const DAY_SECONDS = 86400;
+const HOUR_SECONDS = 3600;
 
-/** Returns a cached API response, refreshed at most once a day. */
-async function cached({ client, db, now }, name, path) {
+/** Returns a cached API response, refreshed once it is older than maxAge seconds. */
+async function cached({ client, db, now }, name, path, maxAge = DAY_SECONDS) {
   const saved = await db.get('cache', name);
-  if (saved && now() - saved.fetchedAt < DAY_SECONDS) return saved.value;
+  if (saved && now() - saved.fetchedAt < maxAge) return saved.value;
   const value = await client.request(path);
   await db.set('cache', name, { value, fetchedAt: now() });
   return value;
@@ -30,6 +31,31 @@ export function createCatalogue({ client, db, now = () => Math.floor(Date.now() 
     async getCalendar() {
       const { calendar } = await cached(context, 'calendar', '/torn/calendar');
       return [...calendar.events, ...calendar.competitions];
+    },
+    async getStocks() {
+      const { stocks } = await cached(context, 'stocks', '/torn/stocks', HOUR_SECONDS);
+      return stocks.map((stock) => ({
+        id: stock.id,
+        acronym: stock.acronym,
+        name: stock.name,
+        price: stock.market.price,
+        requirement: stock.bonus.requirement,
+        frequency: stock.bonus.passive ? 0 : stock.bonus.frequency,
+        description: stock.bonus.description,
+      }));
+    },
+    async getBankTerms() {
+      const { bank } = await cached(context, 'bank', '/torn/bank', HOUR_SECONDS);
+      return bank.map((term) => ({ days: term.days, baseApr: term.rate / 100 }));
+    },
+    /** Cheapest point on the market, or null if none are listed. */
+    async getPointPrice() {
+      const { pointsmarket } = await cached(context, 'points', '/market/pointsmarket', HOUR_SECONDS);
+      return pointsmarket.length ? Math.min(...pointsmarket.map((listing) => listing.cost)) : null;
+    },
+    async getBankMeritId() {
+      const { merits } = await cached(context, 'merits', '/torn/merits');
+      return merits.find((merit) => /bank interest/i.test(`${merit.name} ${merit.description}`))?.id ?? null;
     },
   };
 }

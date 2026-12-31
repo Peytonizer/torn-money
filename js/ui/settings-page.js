@@ -10,7 +10,7 @@ const TERMS = [
   ['Data sharing', 'Nobody'],
   ['Purpose of use', 'Personal gain: planning your own investments'],
   ['Key storage and sharing', 'Stored in this browser only, sent only to Torn, not shared'],
-  ['Key access level', 'Public'],
+  ['Key access level', 'Public. Limited or custom is optional, to fill in your cash, bank merits and shares'],
 ];
 
 export function settingsPage(page) {
@@ -61,6 +61,7 @@ export function settingsPage(page) {
     h('section', { className: 'panel' },
       h('h2', {}, 'Torn API key'),
       h('p', {}, 'A ', h('strong', {}, 'Public'), ' key is all this needs. Create one in Torn under Settings, API Keys.'),
+      h('p', {}, 'To have the Stocks and bank page fill in your own position, use a Limited key instead, or a custom key that includes the user selections money, stocks and merits.'),
       h('form', { onsubmit: submitKey },
         h('div', { className: 'controls' },
           h('label', { className: 'field' }, 'API key', keyInput),
@@ -87,7 +88,7 @@ export function settingsPage(page) {
       saved),
     h('section', { className: 'panel' },
       h('h2', {}, 'Clear everything'),
-      h('p', {}, 'Removes your key, settings and all downloaded prices from this browser.'),
+      h('p', {}, 'Removes your key, settings, saved cash and shares, and all downloaded prices from this browser.'),
       h('button', { onclick: async (event) => {
         const button = event.currentTarget;
         button.disabled = true;

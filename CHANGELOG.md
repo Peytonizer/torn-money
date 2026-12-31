@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (31 December 2026)
+
+- Stocks and bank page: best split of new cash, bank terms with merits and TCI, the value of the
+  next bank merit, and the return on every stock block.
+- A Limited or custom key can fill in cash, bank merits and shares. A Public key still works.
+- The bank rate can be saved as the return that seasonal flips must beat.
+- Stock payouts are read from Torn's own text rather than a stored list, so changes are picked up.
+
 ## 0.1.0 (31 December 2026)
 
 First usable release.
