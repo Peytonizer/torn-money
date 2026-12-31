@@ -1,10 +1,11 @@
-import { HURDLE_TERM_DAYS, MIN_POSITION, SALE_FEES, SCAN_TYPES } from '../config.js';
+import { DIP_RULES, HURDLE_TERM_DAYS, MIN_POSITION, SALE_FEES, SCAN_TYPES } from '../config.js';
 import { dailyRate } from '../core/backtest.js';
+import { testDips, usualPrices } from '../core/dips.js';
 import { evaluateFlip, flipRecord, shortlisted } from '../core/flips.js';
 import { maxUnits } from '../core/liquidity.js';
-import { toDay, yearOf } from '../core/series.js';
+import { latest, toDay, yearOf } from '../core/series.js';
 
-const VERSION = 1; // raise when the test or shortlist rules change, so old results are dropped
+const VERSION = 2; // raise when the test or shortlist rules change, so old results are dropped
 const KEEP_SECONDS = 30 * 86400; // seasonal patterns move once a year, so a monthly rescan is plenty
 const HURDLE_DRIFT = 0.05; // a smaller change in the return to beat is not worth a rescan
 const SAVE_EVERY = 5;
@@ -22,7 +23,7 @@ export const scanTargets = (items, liquidityCap) => items
  */
 export function createScanner({ getHistory, db, now = () => Math.floor(Date.now() / 1000), pause = () => new Promise((resolve) => setTimeout(resolve)) }) {
   const listeners = new Set();
-  let state = { status: 'idle', done: 0, total: 0, records: [], error: null };
+  let state = { status: 'idle', done: 0, total: 0, records: [], dips: [], error: null };
   let running = null;
   let wanted = null; // what the latest start asked for, so a changed setting stops an old scan
 
@@ -37,12 +38,12 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
     let saved = await db.get('cache', 'scan');
     if (!saved || saved.signature !== signature || now() - saved.startedAt > KEEP_SECONDS
       || Math.abs(saved.hurdleApr - hurdleApr) > HURDLE_DRIFT) {
-      saved = { signature, hurdleApr, startedAt: now(), tested: [], records: [] };
+      saved = { signature, hurdleApr, startedAt: now(), tested: [], records: [], dips: [] };
     }
     const targets = scanTargets(items, settings.liquidityCap);
     const tested = new Set(saved.tested);
     const left = targets.filter((item) => !tested.has(item.id));
-    publish({ status: 'running', total: targets.length, done: targets.length - left.length, records: saved.records, error: null, hurdleApr: saved.hurdleApr });
+    publish({ status: 'running', total: targets.length, done: targets.length - left.length, records: saved.records, dips: saved.dips, error: null, hurdleApr: saved.hurdleApr });
     const common = {
       years: Array.from({ length: settings.lookbackYears + 1 }, (_, i) => yearOf(today) - settings.lookbackYears + i),
       fee: SALE_FEES[settings.saleVenue].fee,
@@ -58,6 +59,11 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
           const row = evaluateFlip({ item, series, event, ...common });
           if (shortlisted(row)) saved.records.push(flipRecord(row, event));
         }
+        const dip = testDips({ series, fee: common.fee, hurdleDaily: common.hurdleDaily, today, ...DIP_RULES });
+        if (dip) {
+          const last = latest(series, 'price').day;
+          saved.dips.push({ itemId: item.id, usual: usualPrices(series, last).get(last) ?? null, ...dip });
+        }
         saved.tested.push(item.id);
       } catch (error) {
         // Only an item-specific error is skipped, and it is tried again next time.
@@ -65,7 +71,7 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
         failures++;
       }
       if (i % SAVE_EVERY === SAVE_EVERY - 1 || i === left.length - 1) await db.set('cache', 'scan', saved);
-      publish({ done: targets.length - left.length + i + 1, records: [...saved.records] });
+      publish({ done: targets.length - left.length + i + 1, records: [...saved.records], dips: [...saved.dips] });
       await pause();
     }
     if (mine === wanted) publish({ status: 'done', failures });
@@ -92,7 +98,10 @@ export function createScanner({ getHistory, db, now = () => Math.floor(Date.now(
           if (globalThis.navigator?.locks) {
             await navigator.locks.request('torn-money-scan', { ifAvailable: true }, async (lock) => {
               if (lock) await scan(options, mine);
-              else publish({ status: 'elsewhere', records: (await db.get('cache', 'scan'))?.records ?? [] });
+              else {
+                const { records = [], dips = [] } = (await db.get('cache', 'scan')) ?? {};
+                publish({ status: 'elsewhere', records, dips });
+              }
             });
           } else await scan(options, mine);
         } catch (error) {

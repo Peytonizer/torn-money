@@ -91,6 +91,13 @@ export const MIN_DEAL_PROFIT = 100_000;
 // worth the download or the trouble. A judgement.
 export const MIN_POSITION = 5_000_000;
 
+// What a quick flip needs to be shown: a typical gain after fees, a share of past dips that paid, and a
+// limit on the worst one, all measured on trades the rule was not chosen from. Judgements.
+export const DIP_RULES = { minGain: 0.03, minWins: 0.7, worstAllowed: -0.15 };
+
+// Most items to check for a fresh dip each time Today opens. Each costs one request.
+export const DIP_CHECKS = 20;
+
 // Most of the flip budget to put in one item, because any single pattern can fail. A judgement.
 export const LARGEST_FLIP_SHARE = 1 / 3;
 

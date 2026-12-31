@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (31 December 2026)
+
+- Quick flips on Today: items that just dropped below their usual price and have reliably recovered
+  within two weeks, with the most to pay and when to sell.
+- Longer flips now show how many days they are held.
+
 ## 1.1.0 (31 December 2026)
 
 - Deals: "Where should I sell?" compares what you would keep in a bazaar and on the item market.

@@ -1,5 +1,6 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, LARGEST_FLIP_SHARE, SALE_FEES } from '../config.js';
+import { BANK_RULES, DIP_CHECKS, LARGEST_FLIP_SHARE, SALE_FEES } from '../config.js';
+import { dipNow } from '../core/dips.js';
 import { bestTerm } from '../core/allocate.js';
 import { relativePrice, schedule, shareBudget } from '../core/flips.js';
 import { maxUnits } from '../core/liquidity.js';
@@ -27,11 +28,12 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const status = h('p', { className: 'status', role: 'status' }, 'Checking your money…');
   const moneyPanel = h('section', { className: 'panel' }, h('h2', {}, 'Your money'), status);
   const nowPanel = h('section', { className: 'panel' });
+  const quickPanel = h('section', { className: 'panel' });
   const soonPanel = h('section', { className: 'panel' });
   const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
   const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight now'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
-  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
+  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
   let spare;
   try {
@@ -85,6 +87,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     settings = { ...loadSettings(), trades };
     saveSettings(settings);
     drawHeld();
+    drawQuick();
     draw();
   };
 
@@ -115,6 +118,48 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   }
 
   const fresh = new Map(); // item id to its latest prices, or an error
+  const quickly = new Map(); // item id to whether its dip is on now
+  let drawingQuick = false;
+  async function drawQuick() {
+    if (drawingQuick) return; // the next redraw picks up anything newer
+    drawingQuick = true;
+    const held = new Set(settings.trades.map((entry) => entry.itemId));
+    // Torn's item list has today's price for everything, so only likely dips need a request each.
+    const likely = scanner.state.dips
+      .filter((dip) => byId.has(dip.itemId) && !held.has(dip.itemId) && (!dip.usual || byId.get(dip.itemId).marketPrice <= dip.usual * (1 - dip.drop * 0.7)))
+      .sort((a, b) => b.gain / b.hold - a.gain / a.hold).slice(0, DIP_CHECKS);
+    for (const dip of likely) {
+      if (quickly.has(dip.itemId)) continue;
+      const series = await getHistory(dip.itemId).catch(() => null);
+      if (!isCurrent()) return;
+      const live = series && dipNow({ series, drop: dip.drop, today });
+      quickly.set(dip.itemId, live && { ...live, units: maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap) });
+    }
+    drawingQuick = false;
+    const rows = shareBudget(likely.filter((dip) => quickly.get(dip.itemId))
+      .map((dip) => ({ ...dip, ...quickly.get(dip.itemId), item: byId.get(dip.itemId) })), spare.budget, LARGEST_FLIP_SHARE);
+    const scanning = scanner.state.status === 'running';
+    fill(quickPanel, h('h2', {}, 'Quick flips'),
+      h('p', { className: 'muted' }, 'Items that just dropped below their usual price, and have usually bounced back within two weeks.'),
+      rows.length ? table([
+        { label: 'Item', cell: (row) => h('a', { href: `#/prices?item=${row.itemId}` }, row.item.name) },
+        { label: 'Below usual', num: true, cell: (row) => percent(-row.below) },
+        { label: 'Buy up to', num: true, cell: (row) => (row.buyUnits ? `${number(row.buyUnits)} (${shortMoney(row.spend)})` : 'No spare cash') },
+        { label: 'Price now', num: true, cell: (row) => money(row.price) },
+        { label: 'Pay no more than', num: true, cell: (row) => money(Math.min(row.limit, row.price * (1 + row.gain / 2))) }, // keeps half the usual gain
+        { label: 'Usual gain', num: true, cell: (row) => percent(row.gain) },
+        { label: 'Past dips that paid', num: true, cell: (row) => `${row.wins} of ${row.n}` },
+        { label: 'Worst', num: true, cell: (row) => percent(row.worst) },
+        { label: 'Sell after', num: true, cell: (row) => `${row.hold} days` },
+        { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {
+          id: `${row.itemId}-${Date.now()}`, itemId: row.itemId, units: Math.max(1, row.buyUnits), paid: row.price, sellDay: today + row.hold,
+        }]) }, 'I bought this') },
+      ], rows, undefined, { cards: true })
+        : h('p', {}, scanning ? 'Nothing yet. This fills in as items are checked.' : 'No good dips today. They come and go, so look again tomorrow.'),
+      rows.length > 0 && h('p', { className: 'muted small' }, 'A drop can also be the start of a lasting fall, for example after a game change. If it has not recovered by the sell date, sell anyway. Quick flips and the longer flips below share the same cash.'),
+      h('p', { className: 'muted small' }, 'Want something faster still? ', h('a', { href: '#/deals' }, 'Bazaar deals'), ' can be resold the same day.'));
+  }
+
   let drawing = 0;
   async function draw() {
     const mine = ++drawing;
@@ -150,23 +195,23 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       { label: 'Years won', num: true, cell: (row) => `${row.wins} of ${row.n}` },
       { label: 'Worst year', num: true, cell: (row) => percent(row.worst) },
     ];
-    fill(nowPanel, h('h2', {}, 'Buy now'),
+    fill(nowPanel, h('h2', {}, 'Longer flips: buy now'),
       buy.length ? table([
         ...columns,
         { label: 'Buy up to', num: true, cell: (row) => (row.buyUnits ? `${number(row.buyUnits)} (${shortMoney(row.spend)})` : 'No spare cash') },
         { label: 'Price now', num: true, cell: (row) => money(row.price) },
         ...evidence,
-        { label: 'Sell around', num: true, cell: (row) => date(row.sellDay) },
+        { label: 'Sell around', num: true, cell: (row) => `${date(row.sellDay)} (${row.sellDay - row.buyDay} days)` },
         { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {
           id: `${row.itemId}-${Date.now()}`, itemId: row.itemId, units: Math.max(1, row.buyUnits), paid: row.price, sellDay: row.sellDay,
         }]) }, 'I bought this') },
       ], buy, undefined, { cards: true }) : h('p', {}, nothingToBuy),
       wait.length > 0 && h('p', {}, `In season, but dearer than usual for this time of year, so not worth buying yet: ${wait.map((row) => row.item.name).join(', ')}.`),
       h('p', { className: 'muted small' }, 'Extra gain is over what the money would otherwise earn, after the sale fee. Prices are daily averages, so check Torn before buying. With this many items tested, some of these will still be luck: spread your money.'));
-    fill(soonPanel, h('h2', {}, 'Coming up in the next 30 days'),
+    fill(soonPanel, h('h2', {}, 'Longer flips: next 30 days'),
       soon.length ? table([
         ...columns, { label: 'Buy around', num: true, cell: (row) => date(row.buyDay) }, ...evidence,
-        { label: 'Sell around', num: true, cell: (row) => date(row.sellDay) },
+        { label: 'Sell around', num: true, cell: (row) => `${date(row.sellDay)} (${row.sellDay - row.buyDay} days)` },
       ], soon.filter((row) => byId.has(row.itemId)).map((row) => ({ ...row, item: byId.get(row.itemId) })), undefined, { cards: true })
         : h('p', { className: 'muted' }, scanning ? 'Nothing yet.' : 'Nothing passes the checks.'));
   }
@@ -186,6 +231,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     }[state.status];
     if (state.status !== 'running' || Date.now() - lastDraw > 5000) {
       lastDraw = Date.now();
+      drawQuick();
       draw();
     }
   }
