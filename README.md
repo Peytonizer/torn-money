@@ -2,7 +2,7 @@
 
 A read-only planning tool for growing net worth in [Torn City](https://www.torn.com).
 
-**Use it at <https://peytonizer.github.io/torn-money/>**
+**Use it at <https://torn.noradz.io/>**
 
 ## What it does
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (31 December 2026)
+
+- New address: <https://torn.noradz.io/>. The old one redirects to it.
+
 ## 1.2.0 (31 December 2026)
 
 - Quick flips on Today: items that just dropped below their usual price and have reliably recovered
