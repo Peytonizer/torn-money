@@ -47,7 +47,25 @@ export const DEFAULT_SETTINGS = {
   netWorthTarget: 0,
   extraPerDay: 0, // the user's own figure for profit outside the bank and stocks
   payoutValues: {}, // stock id to the user's own dollar value for one payout
+  battleTarget: 0, // total battle stats the user is aiming for
   hiddenAwards: [], // awards the user is not chasing, as 'honor:12' or 'medal:3'
+};
+
+// Battle stats: how Torn's records are sampled, and the ways of projecting them that compete. Judgements.
+export const BATTLE_SAMPLING = { step: 28, history: 1120, horizon: 168, minChecks: 3 }; // days
+export const BATTLE_MODELS = [
+  { days: 168, label: 'your pace over the last six months' },
+  { days: 84, label: 'your pace over the last 12 weeks' },
+  { days: 364, label: 'your pace over the last year' },
+  { days: 168, compound: true, label: 'your percentage growth over the last six months' },
+];
+// Honours for battle stats. Source: tornstats.com/honors, checked 2027-01-01.
+export const BATTLE_TARGETS = {
+  strength: [['Abaddon', 1e6], ['Powerhouse', 1e7], ['Mighty Roar', 1e8], ['Well Built', 1e9]],
+  defense: [['Behemoth', 1e6], ['Reinforced', 1e7], ['Bulletproof', 1e8], ['Shielded', 1e9]],
+  speed: [['Supersonic', 1e6], ['Turbocharged', 1e7], ['Lightspeed', 1e8], ['Arrowshot', 1e9]],
+  dexterity: [['Draco', 1e6], ['Freerunner', 1e7], ['Alpinist', 1e8], ['Funambulist', 1e9]],
+  total: [['Lean', 100], ['Fit', 1e3], ['Healthy', 1e4], ['Toned', 1e5], ['Athletic', 1e6], ['Conditioned', 1e7], ['Pumped', 1e8], ['Jacked', 1e9], ['Ripped', 1e10], ['Shredded', 1e11]],
 };
 
 // Display choices for the Merits page, not measurements.

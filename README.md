@@ -20,7 +20,9 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
 - **Merits**: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
-- **Travel**: what each flight could earn, the chance of stock when you land, and when to leave.
+- **Battle stats**: where your own stats could be by the end of the year, and when you might reach a target.
+- **Travel**: what each flight could earn, the chance of stock when you land, when to leave, and what to list
+  the goods at.
 - **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
 It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.
@@ -42,7 +44,8 @@ or a custom key that includes the user selections `money`, `stocks`, `merits`, `
 The Net worth page also uses `basic`, `networth` and `personalstats`. With a Public key it still shows
 your daily history, but not today's figure or the breakdown. My items works with a Public key, or a custom
 key with `inventory` and `display`. Merits needs a Minimal key or higher, or a custom key with `honors`,
-`medals` and `merits`.
+`medals` and `merits`. Battle stats needs a Limited key, or a custom key with `basic`, `battlestats` and
+`personalstats`.
 
 ### Your key
 
@@ -108,7 +111,17 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
   part, and some are years old. The list is in `data/merit-guides.json`.
 - Awards from Torn's old crime system are kept apart, because they may no longer be possible.
 
+## How the battle stats estimate works
+
+- It samples Torn's own records every four weeks for about three years, and carries your past growth forward.
+- Four ways of doing that compete: your pace over 12 weeks, six months or a year, and your percentage growth.
+  The best is picked on older records and scored on newer ones, looking six months ahead.
+- It only knows past gains. New gyms, happy jumps, perks or time off will change the result.
+
 ## How travel and deals work
+
+- Trips are ranked on Torn's average prices. The listing price is live: $1 under the competition where you sell.
+  For bazaars it looks past the ten cheapest units, and never goes above the cheapest item market listing.
 
 - Flight times and carry limits come from player guides. Real flights vary by about 3%.
 - Shelves sell out, stay empty for a fairly fixed wait, then refill. The app plays that forward from the

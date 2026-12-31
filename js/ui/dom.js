@@ -33,6 +33,8 @@ export function shortMoney(value) {
   }
   return `${sign}$${Math.round(size)}`;
 }
+/** The same shorthand for things that are not money. */
+export const shortNumber = (value) => shortMoney(value).replace('$', '');
 export function percent(value) {
   const rounded = Math.round(value * 1000) / 10;
   return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded)}%`;

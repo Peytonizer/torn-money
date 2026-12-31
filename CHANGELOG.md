@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Travel: what to list each item at, just under today's competition where you sell, how that compares with
+  the average, and the profit at that price.
+- Battle stats: an estimate from your past growth, with how far off it has been, and dates for your targets.
 - Merits: awards you are close to, ones player guides call easy, ones tied to a date, and what most players
   already have. Filter by category, and hide any you will never chase. Needs a Minimal key or higher.
 

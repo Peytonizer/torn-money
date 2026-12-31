@@ -2,6 +2,7 @@ import { BAZAAR_SKIP_UNITS, DEAL_BATCH, DEAL_TYPES, MIN_DEAL_PROFIT, SALE_FEES }
 import { compareVenues, dealTargets, findDeals, openingValue } from '../core/deals.js';
 import { maxUnits } from '../core/liquidity.js';
 import { getBazaarListings } from '../data/outside.js';
+import { getLowestOnMarket } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
 import { venueSelect } from './venue.js';
 import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
@@ -32,10 +33,7 @@ export async function dealsPage(page, { items, client, params, reload, isCurrent
     h('p', {}, 'Bazaars have no fee. The item market takes 5%. Pick an item to compare what you would keep.'),
     h('div', { className: 'controls' }, itemPicker(items, compare, linked), venueSelect(reload)), answer);
 
-  const lowestListing = async (item) => {
-    const { itemmarket } = await client.request(`/market/${item.id}/itemmarket`);
-    return itemmarket.listings.length ? Math.min(...itemmarket.listings.map((listing) => listing.price)) : null;
-  };
+  const lowestListing = (item) => getLowestOnMarket(client, item.id);
 
   async function compare(item) {
     if (busy) return;

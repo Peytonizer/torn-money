@@ -6,6 +6,7 @@ import { createCatalogue } from './data/items.js';
 import { createScanner } from './data/scanner.js';
 import { loadKey } from './data/settings.js';
 import { h } from './ui/dom.js';
+import { battleStatsPage } from './ui/battlestats-page.js';
 import { dealsPage } from './ui/deals-page.js';
 import { flipsPage } from './ui/flips-page.js';
 import { itemsPage } from './ui/items-page.js';
@@ -18,7 +19,7 @@ import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
 import { travelPage } from './ui/travel-page.js';
 
-const ROUTES = { today: todayPage, networth: netWorthPage, items: itemsPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, merits: meritsPage, settings: settingsPage };
+const ROUTES = { today: todayPage, networth: netWorthPage, items: itemsPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, merits: meritsPage, battlestats: battleStatsPage, settings: settingsPage };
 const page = document.getElementById('page');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });
