@@ -199,9 +199,11 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
             h('div', {}, h('dt', {}, 'Job points now'), h('dd', {}, number(rig.points))),
             h('div', {}, h('dt', {}, 'Deposit ends'), h('dd', {}, when(deposit.until))),
             h('div', {}, h('dt', {}, `Spend ${number(finish.pointsNow)} points now`), h('dd', { className: endsToday ? 'good' : '' }, endsToday ? 'Right away' : when(finish.endIfSpentNow))),
-            !endsToday && h('div', {}, h('dt', {}, 'Keep spending daily'), h('dd', { className: 'good' }, when(finish.end)))),
+            !endsToday && h('div', {}, h('dt', {}, 'With the points you will earn'), h('dd', { className: 'good' }, when(finish.end)))),
           h('p', {}, `${rig.cost} points take ${rig.hours} hour${rig.hours === 1 ? '' : 's'} off, and you earn about ${rig.rating} points a day. On this deposit each point is worth about ${shortMoney(pointWorth(deposit.principal, apr, rig))}, if you reinvest straight away.`),
-          h('p', { className: 'muted small' }, 'Spend a few points first and check in Torn that the end time moves and the profit stays the same.')));
+          h('p', { className: 'muted small' }, endsToday
+            ? 'Ending early still pays the full profit.'
+            : 'Ending early still pays the full profit. You can save your points and spend them all at the end: it finishes on about the same day as spending them daily.')));
     }
 
     const paying = stocks.filter((stock) => stock.frequency > 0).map((stock) => {

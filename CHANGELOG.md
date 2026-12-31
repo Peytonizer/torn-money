@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 (31 December 2026)
+
+- Oil rig: ending a deposit early is confirmed to pay the full profit, and points can be saved and
+  spent together at the end.
+
 ## 0.6.1 (31 December 2026)
 
 - Phones: Today shows each item as a card, other tables keep their first column in view, and buttons

@@ -51,3 +51,12 @@ test('spare points never push the end before now, and are not wasted', () => {
 test('a point is worth the interest it brings forward', () => {
   assert.ok(Math.abs(pointWorth(2e9, 0.7353, rigPerks(job(7), companies, 0)) - 55959) < 5);
 });
+
+test('saving points and spending them at the end finishes no later than spending daily', () => {
+  const rig = rigPerks(job(7), companies, 50);
+  const until = noon + 90 * 24 * HOUR;
+  const { end } = earlyFinish({ now: noon, until, rig });
+  const awards = Math.floor((end - (noon + 6 * HOUR)) / (24 * HOUR)) + 1; // the first is at 18:00
+  const saved = { ...rig, points: rig.points + awards * rig.rating };
+  assert.ok(earlyFinish({ now: end, until, rig: saved }).endIfSpentNow <= end + HOUR);
+});
