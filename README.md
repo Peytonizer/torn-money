@@ -2,37 +2,55 @@
 
 A read-only planning tool for growing net worth in [Torn City](https://www.torn.com).
 
-**Status: early development. There is no app to use yet.**
+**Use it at <https://peytonizer.github.io/torn-money/>**
 
-Planned features:
+## What it does
 
-- **Seasonal backtester**: would buying an item before an event, and selling later, have paid off
-  in past years?
-- **Price explorer**: daily item prices and circulation, with events overlaid.
-- **Stock and bank optimiser**: the best split between stock benefit blocks and the bank.
-- **Other opportunities**: museum sets, travel, containers and underpriced listings.
+- **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
+  the money in the bank? Test one item, or scan a whole category for ideas.
+- **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
+  marked.
 
-Each one is compared with the return the same cash would earn in the bank or stocks.
+Planned: a stock and bank optimiser, museum sets, containers, travel and underpriced listings.
 
-## What it will never do
+It only reads Torn's official API. It never buys, sells, travels or does anything else in the game.
 
-It reads Torn's official API and gives advice. It does not buy, sell, travel or do anything else in
-the game.
+## Getting started
 
-## Your API key
+1. In Torn, open Settings, then API Keys, and create a **Public** key.
+2. Paste it into the app's Settings page.
+3. On the same page, set the yearly return your own bank pays. Flips are judged against it.
 
-The app will run entirely in your browser with your own API key, which is sent only to Torn. A
-Public key is enough. A Limited key is optional and adds your own cash and holdings.
+### Your key
 
-## History probe
+The app runs entirely in your browser. Your key is sent only to `api.torn.com`, in a request header
+rather than a web address. It is forgotten when you close the tab unless you choose to remember it.
 
-Checks how far back Torn's daily price history goes. Needs Node 20 or later and a Public API key:
+## How to read the results
+
+- Each past year is scored using buy and sell dates chosen from the *other* years, so the results
+  are not picked with hindsight.
+- "Better than other times of year" compares the trade with the same trade made in other seasons.
+  This separates a seasonal effect from an item that simply keeps rising.
+- "Evidence" is a rule of thumb, not a probability. Items found by scanning are capped at Moderate,
+  because testing hundreds of items always turns up some lucky ones.
+- Torn does not publish sales volume. The largest suggested position is an assumption you can change.
+- Today's sale fee is applied to every past year.
+- Event dates follow the 2026 calendar's pattern in earlier years, so they may be a few days out.
+
+## Running it locally
+
+ES modules need a web server, but there is nothing to install or build:
 
 ```sh
-read -rs TORN_API_KEY && export TORN_API_KEY   # paste the key, then press Enter
-node tools/probe-history.mjs
-unset TORN_API_KEY
+python3 -m http.server 8000   # then open http://localhost:8000
+node --test                   # needs Node 20 or later
 ```
+
+Every push to `main` runs the tests and deploys to GitHub Pages.
+
+`tools/probe-history.mjs` reports how far back Torn's price history goes. It reads a Public key from
+the `TORN_API_KEY` environment variable.
 
 ## Disclaimer
 

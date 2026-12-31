@@ -1,0 +1,202 @@
+{
+  "source": "2026 dates: torn-tracker.com/calendar, checked 2026-12-31",
+  "note": "Rules reproduce the 2026 dates and are assumed for other years. Torn's own calendar overrides them for the running year.",
+  "events": [
+    {
+      "id": "valentines",
+      "name": "Valentine's Day",
+      "rule": {
+        "type": "fixed",
+        "month": 2,
+        "day": 14,
+        "length": 1
+      },
+      "itemNames": [
+        "Love Juice"
+      ],
+      "hypothesis": "Love Juice only works during the event."
+    },
+    {
+      "id": "st-patricks",
+      "name": "St Patrick's Day",
+      "rule": {
+        "type": "fixed",
+        "month": 3,
+        "day": 17,
+        "length": 1
+      },
+      "itemNames": [
+        "Bottle of Beer"
+      ],
+      "hypothesis": "Alcohol demand."
+    },
+    {
+      "id": "easter",
+      "name": "Easter Egg Hunt",
+      "rule": {
+        "type": "easter",
+        "offset": -3,
+        "length": 7
+      },
+      "itemNames": [],
+      "hypothesis": "Eggs and chocolate arrive in a burst, then supply stops."
+    },
+    {
+      "id": "420",
+      "name": "420 Day",
+      "rule": {
+        "type": "fixed",
+        "month": 4,
+        "day": 20,
+        "length": 1
+      },
+      "itemNames": [
+        "Cannabis"
+      ],
+      "hypothesis": "Cannabis demand."
+    },
+    {
+      "id": "museum",
+      "name": "Museum Day",
+      "rule": {
+        "type": "fixed",
+        "month": 5,
+        "day": 18,
+        "length": 1
+      },
+      "itemNames": [
+        "Panda Plushie"
+      ],
+      "hypothesis": "Museum exchange demand for plushies and flowers."
+    },
+    {
+      "id": "blood-donor",
+      "name": "World Blood Donor Day",
+      "rule": {
+        "type": "fixed",
+        "month": 6,
+        "day": 14,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "Blood bag demand."
+    },
+    {
+      "id": "population",
+      "name": "World Population Day",
+      "rule": {
+        "type": "fixed",
+        "month": 7,
+        "day": 11,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "No item hypothesis yet; use the scan."
+    },
+    {
+      "id": "tiger",
+      "name": "World Tiger Day",
+      "rule": {
+        "type": "fixed",
+        "month": 7,
+        "day": 29,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "No item hypothesis yet; use the scan."
+    },
+    {
+      "id": "beer",
+      "name": "International Beer Day",
+      "rule": {
+        "type": "nthWeekday",
+        "month": 8,
+        "weekday": 5,
+        "n": 1,
+        "length": 1
+      },
+      "itemNames": [
+        "Bottle of Beer"
+      ],
+      "hypothesis": "Beer demand."
+    },
+    {
+      "id": "tourism",
+      "name": "Tourism Day",
+      "rule": {
+        "type": "fixed",
+        "month": 9,
+        "day": 27,
+        "length": 1
+      },
+      "itemNames": [
+        "Panda Plushie"
+      ],
+      "hypothesis": "Travel capacity doubles, so foreign goods may flood in."
+    },
+    {
+      "id": "caffeinecon",
+      "name": "CaffeineCon",
+      "rule": {
+        "type": "fixed",
+        "month": 10,
+        "day": 15,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "Energy drink demand."
+    },
+    {
+      "id": "trick-or-treat",
+      "name": "Trick or Treat",
+      "rule": {
+        "type": "fixed",
+        "month": 10,
+        "day": 25,
+        "length": 8
+      },
+      "itemNames": [
+        "Xanax"
+      ],
+      "hypothesis": "Treats are traded for candy, alcohol and energy drinks."
+    },
+    {
+      "id": "diabetes",
+      "name": "World Diabetes Day",
+      "rule": {
+        "type": "fixed",
+        "month": 11,
+        "day": 14,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "Candy demand."
+    },
+    {
+      "id": "black-friday",
+      "name": "Black Friday",
+      "rule": {
+        "type": "nthWeekday",
+        "month": 11,
+        "weekday": 4,
+        "n": 4,
+        "offset": 1,
+        "length": 1
+      },
+      "itemNames": [],
+      "hypothesis": "Possible general dip."
+    },
+    {
+      "id": "christmas",
+      "name": "Christmas Town",
+      "rule": {
+        "type": "fixed",
+        "month": 12,
+        "day": 19,
+        "length": 13
+      },
+      "itemNames": [],
+      "hypothesis": "Loot floods the market, then supply stops."
+    }
+  ]
+}
