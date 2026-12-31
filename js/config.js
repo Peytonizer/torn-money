@@ -47,7 +47,11 @@ export const DEFAULT_SETTINGS = {
   netWorthTarget: 0,
   extraPerDay: 0, // the user's own figure for profit outside the bank and stocks
   payoutValues: {}, // stock id to the user's own dollar value for one payout
+  hiddenAwards: [], // awards the user is not chasing, as 'honor:12' or 'medal:3'
 };
+
+// Display choices for the Merits page, not measurements.
+export const AWARD_LISTS = { closeFrom: 0.5, closeLimit: 25, commonLimit: 20, soonDays: 14 };
 
 // One-way base minutes, checked 2026-12-31: torntravel.com/handbook/destinations-overview and
 // torn.ing/flight-times agree to within a minute. Real flights vary by about 3% either way.

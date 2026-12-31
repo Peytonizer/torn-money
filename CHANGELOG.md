@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Merits: awards you are close to, ones player guides call easy, ones tied to a date, and what most players
+  already have. Filter by category, and hide any you will never chase. Needs a Minimal key or higher.
+
 ## 1.6.0 (1 January 2027)
 
 - Stocks: one plan for now and one for when your deposit ends. Each puts the best option first, with the

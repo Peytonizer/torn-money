@@ -19,6 +19,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   whether another bank merit or the TCI block is worth it, and whether to sell a block for a better one.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
+- **Merits**: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
 - **Travel**: what each flight could earn, the chance of stock when you land, and when to leave.
 - **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
@@ -40,7 +41,8 @@ A Public key is enough. To load your cash, bank merits and shares automatically,
 or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
 The Net worth page also uses `basic`, `networth` and `personalstats`. With a Public key it still shows
 your daily history, but not today's figure or the breakdown. My items works with a Public key, or a custom
-key with `inventory` and `display`.
+key with `inventory` and `display`. Merits needs a Minimal key or higher, or a custom key with `honors`,
+`medals` and `merits`.
 
 ### Your key
 
@@ -97,6 +99,14 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - In a simulation, about 1% of items with purely random prices passed.
 - Equipped, faction-owned and untradeable items are left out, as is anything already listed for sale.
 - Weapons and armour are listed but not judged, because their price depends on their stats.
+
+## How Merits decides
+
+- Progress and the number of players holding each award come live from Torn. Some awards have no progress.
+- "Nearly there" means at least 50% done. It does not estimate how long the rest will take.
+- "Easy, say players" counts mentions in five player guides, checked on 1 January 2027. Two were only seen in
+  part, and some are years old. The list is in `data/merit-guides.json`.
+- Awards from Torn's old crime system are kept apart, because they may no longer be possible.
 
 ## How travel and deals work
 

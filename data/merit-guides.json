@@ -1,0 +1,52 @@
+{
+ "checked": "2027-01-01",
+ "note": "Awards that player guides call easy. Names match tornstats.com/honors. A tip is only what a guide or the award's own description says. The two forum threads block automated reading, so their entries come from search summaries and are incomplete.",
+ "guides": {
+  "checklist": { "title": "Easy Merits Checklist by blacksmithop", "url": "https://gist.github.com/blacksmithop/9fedca819b585bc0d42b241bb0f91ad4" },
+  "starter": { "title": "Getting Started in Torn by George_1000 (2020)", "url": "https://tornstats.com/guides/show/40" },
+  "hunting": { "title": "Hunting for awards, Torn City Times (2021)", "url": "https://torncitynewspaper.blogspot.com/2021/01/hunting-for-awards.html" },
+  "instant": { "title": "Instant Merits, Torn forums", "url": "https://www.torn.com/forums.php?p=threads&f=61&t=16378366&b=0&a=0" },
+  "easy": { "title": "Easy Merits, Torn forums", "url": "https://www.torn.com/forums.php#/p=threads&f=61&t=16394278&b=0&a=0" }
+ },
+ "easy": [
+  { "name": "Domino Effect", "guides": ["checklist", "starter", "instant"], "tip": "Several low-level players display it, so pick an easy one." },
+  { "name": "Gone Fishing", "guides": ["checklist", "hunting", "instant"], "tip": "Ask a stronger faction mate to finish you off with a trout." },
+  { "name": "Pocket Money", "guides": ["checklist", "starter"], "tip": "Any amount counts." },
+  { "name": "Landlord", "guides": ["checklist", "hunting"], "tip": "Rent out a spare property, but not a shack." },
+  { "name": "Pious", "guides": ["checklist", "starter"], "tip": "Costs $100,000." },
+  { "name": "Church Mouse", "guides": ["checklist", "starter"], "tip": "Carry about $20 and wait to be mugged, or ask a friend." },
+  { "name": "Forgiven", "guides": ["checklist", "starter"], "tip": "Pray at the church every day for about two weeks. Each prayer costs 5 energy." },
+  { "name": "Spinner", "guides": ["checklist", "starter"], "tip": "About two weeks if all 75 daily casino tokens go on roulette." },
+  { "name": "Flatline", "guides": ["checklist", "instant"], "tip": "Pick an inactive level 1 player." },
+  { "name": "Historian", "guides": ["checklist"], "tip": "Leave an article in the Archives open for about 10 minutes." },
+  { "name": "The Affronted", "guides": ["checklist"], "tip": "Only the right answers in each interview work, so follow a walkthrough." },
+  { "name": "Woodland Camo", "guides": ["checklist"] },
+  { "name": "Lean", "guides": ["checklist"] },
+  { "name": "Semper Fortis", "guides": ["checklist"], "tip": "Look for someone whose stats are mostly in one area." },
+  { "name": "Manu Forti", "guides": ["checklist"], "tip": "Look for someone whose stats are mostly in one area." },
+  { "name": "Vae Victis", "guides": ["checklist"], "tip": "Look for someone whose stats are mostly in one area." },
+  { "name": "Spray And Pray", "guides": ["checklist"], "tip": "Use a gun with a high rate of fire." },
+  { "name": "Lovestruck", "guides": ["checklist"], "tip": "Defeat both partners." },
+  { "name": "Spaced Out", "guides": ["starter"], "tip": "Down to luck, and an overdose has side effects." },
+  { "name": "Who's Frank?", "guides": ["starter"] },
+  { "name": "Lame", "guides": ["starter"], "tip": "Spin the wheel daily until you win." },
+  { "name": "Mediocre", "guides": ["starter"], "tip": "Spin the wheel daily until you win." },
+  { "name": "Awesome", "guides": ["starter"], "tip": "Spin the wheel daily until you win." },
+  { "name": "Saintly", "guides": ["starter"], "tip": "Costs $1,000,000 in total." },
+  { "name": "Devout", "guides": ["starter"], "tip": "Simple but dear: $100,000,000 in total." },
+  { "name": "Eco Friendly", "guides": ["starter"], "tip": "Dump cheap junk, such as city shop items." },
+  { "name": "Clotted", "guides": ["starter"], "tip": "Using a blood bag needs the Intravenous Therapy course." },
+  { "name": "Friendly Fire", "guides": ["starter"], "tip": "Ask them first." },
+  { "name": "Booboo", "guides": ["easy"], "tip": "Comes with time." },
+  { "name": "Yoink", "guides": ["easy"], "tip": "Have a weaker friend mug someone, then mug your friend." },
+  { "name": "Souvenir", "guides": ["easy"], "tip": "The item differs for each player. YATA's awards page can show yours." }
+ ],
+ "days": [
+  { "name": "Resolution", "month": 1, "day": 1 },
+  { "name": "Tornication", "month": 2, "day": 14 },
+  { "name": "Hands Solo", "month": 5, "day": 4 },
+  { "name": "Trick or Treat", "month": 10, "day": 31 },
+  { "name": "Torniversary", "month": 11, "day": 15 },
+  { "name": "Christmas in Torn", "month": 12, "day": 25 }
+ ]
+}
