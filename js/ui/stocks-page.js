@@ -1,11 +1,12 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE } from '../config.js';
+import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE, SWAP_MIN_GAIN } from '../config.js';
 import {
   bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit, parsePayout, payoutValue,
 } from '../core/allocate.js';
+import { bestSwap, holdReturn } from '../core/swap.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { date, h, money, number, select, shortMoney, table } from './dom.js';
+import { date, h, money, number, percent, select, shortMoney, table } from './dom.js';
 
 const rate = (value) => `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
 
@@ -70,9 +71,9 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     drawResults();
   }
 
-  async function fillIn(event) {
-    const button = event.currentTarget;
-    button.disabled = true;
+  async function fillIn() {
+    notice = { tone: '', text: 'Loading your position from Torn…' };
+    drawPosition();
     const result = await loadPosition({ client: torn, catalogue });
     if (!isCurrent()) return;
     const filled = Object.keys(result.position).length > 0;
@@ -80,9 +81,10 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       tone: result.problems.length ? 'bad' : 'good',
       text: result.problems.length
         ? `${filled ? 'Some details could not be loaded.' : 'Nothing could be loaded.'} This needs a Limited key, or a custom key with money, stocks and merits. ${[...new Set(result.problems)].join(' ')}`
-        : 'Filled in from Torn. Cash is your wallet, vault and Cayman balance.',
+        : 'Loaded from Torn, and refreshed each time you open this page. Cash is your wallet, vault and Cayman balance.',
     };
-    update(result.position);
+    // Once it has worked, the page keeps itself up to date.
+    update({ ...result.position, autoFill: result.problems.length === 0 });
     drawPosition();
   }
 
@@ -94,7 +96,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           value: settings.cash, label: 'Cash to invest', placeholder: 'e.g. 1.5b', blank: 0, onvalue: (cash) => update({ cash }),
         })),
         select('Bank merits', Array.from({ length: BANK_RULES.maxMerits + 1 }, (_, i) => [i, `${i} of ${BANK_RULES.maxMerits}`]), settings.merits, (value) => update({ merits: Number(value) })),
-        h('button', { onclick: fillIn }, 'Fill in from Torn')),
+        h('button', { onclick: fillIn, disabled: notice?.tone === '' }, settings.autoFill ? 'Refresh from Torn' : 'Fill in from Torn')),
       h('label', { className: 'check' },
         h('input', { type: 'checkbox', checked: settings.bankBusy, onchange: (event) => {
           // Changing this by hand means the deposit loaded from Torn is no longer to be trusted.
@@ -112,7 +114,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       const payout = parsePayout(stock.description);
       const override = settings.payoutValues[stock.id];
       return {
-        ...stock, payout, shares: settings.shares[stock.id] ?? 0,
+        ...stock, payout, shares: settings.shares[stock.id] ?? 0, ...settings.holdings[stock.id],
         value: stock.frequency ? payoutValue(payout, { itemPrices, pointPrice, fee, override }) : null,
       };
     });
@@ -123,13 +125,10 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     const apr = bankApr(baseApr, settings.merits, ownsTci, BANK_RULES);
     const oddRate = baseApr < EXPECTED_BASE_APR.low || baseApr > EXPECTED_BASE_APR.high;
 
-    /** The best plan for an amount of cash, as page content. */
-    function describePlan(capital, bankRoom) {
-      const plan = bestPlan({ capital, stocks, tci, baseApr, merits: settings.merits, bankRoom, rules: BANK_RULES });
+    const situation = { stocks, tci, baseApr, merits: settings.merits, rules: BANK_RULES };
+
+    function planLines(plan, bankRoom) {
       const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
-      if (!plan.income) {
-        return h('p', {}, `${shortMoney(capital)} is not enough for another block${bankRoom ? '' : ', and the bank is in use'}.`);
-      }
       const lines = [];
       if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate.`));
       if (plan.deposit > 0) lines.push(h('li', {}, h('strong', {}, `Bank ${shortMoney(plan.deposit)} `), `for ${longest.days} days at ${rate(planApr)} a year: ${shortMoney((plan.deposit * planApr * longest.days) / 365)} profit when it ends.`));
@@ -138,11 +137,35 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           `for ${shortMoney(item.cost)}, to reach ${item.target} block${item.target === 1 ? '' : 's'}: ${shortMoney(item.income)} a year (${rate(item.rate)}).`));
       }
       if (plan.spare >= 1) lines.push(h('li', {}, `${shortMoney(plan.spare)} left over. It does not reach another block${bankRoom ? '' : ', and the bank is in use'}.`));
+      return lines;
+    }
+
+    function describeSwap(capital, bankRoom, later = false) {
+      // Payout progress is only known for today, so a later date is judged without it.
+      const known = later ? stocks.map((stock) => ({ ...stock, progress: undefined, available: undefined })) : stocks;
+      const { swap } = bestSwap({ ...situation, stocks: known, tci: known.find((stock) => stock.acronym === 'TCI'), capital, bankRoom, saleFee: SHARE_SALE_FEE, minGain: SWAP_MIN_GAIN });
+      if (!swap) return h('p', {}, 'Nothing. No sale here clearly beats keeping what you have.');
       return h('div', {},
-        h('ul', { className: 'plan' }, lines),
+        h('ul', { className: 'plan' },
+          swap.sales.map((sale) => h('li', {}, h('strong', {}, `Sell ${number(sale.shares)} ${sale.stock.acronym} `),
+            `for ${shortMoney(sale.proceeds)} after the fee, keeping ${sale.keep} block${sale.keep === 1 ? '' : 's'}. You give up ${shortMoney(sale.incomeLost)} a year.`,
+            sale.stock.available && ' A payout is ready: collect it first.',
+            !sale.stock.available && sale.stock.progress > 0 && ` Next payout is in ${Math.max(0, sale.stock.frequency - sale.stock.progress)} days, and selling before then probably loses it.`)),
+          planLines(swap.plan, bankRoom)),
+        h('p', {}, h('strong', {}, `${shortMoney(swap.gain)} more a year than not selling, `), `for about ${shortMoney(swap.oneOff)} in ${later ? 'fees. Check payout dates again before selling' : 'fees and part-earned payouts'}.`));
+    }
+
+    /** The best plan for an amount of cash, as page content. */
+    function describePlan(capital, bankRoom) {
+      const plan = bestPlan({ ...situation, capital, bankRoom });
+      if (!plan.income) {
+        return h('p', {}, `${shortMoney(capital)} is not enough for another block${bankRoom ? '' : ', and the bank is in use'}.`);
+      }
+      return h('div', {},
+        h('ul', { className: 'plan' }, planLines(plan, bankRoom)),
         h('p', {}, h('strong', {}, `${shortMoney(plan.income)} a year, or ${rate(plan.rate)}.`),
           ' This assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time.'),
-        h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. Shares you already own are left alone.`));
+        h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. This plan keeps the shares you already own.`));
     }
 
     const merit = nextMerit({
@@ -156,10 +179,18 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       const owned = blocksOwned(stock.requirement, stock.shares);
       return { ...stock, owned, next: blockOption({ ...stock, value: stock.value ?? 0 }, owned + 1) };
     }).sort((a, b) => (b.value === null ? -1 : b.next.rate) - (a.value === null ? -1 : a.next.rate));
+    const held = stocks.filter((stock) => stock.frequency > 0 && blocksOwned(stock.requirement, stock.shares) > 0)
+      .map((stock) => ({ ...stock, keeps: holdReturn(stock, SHARE_SALE_FEE) }))
+      .sort((a, b) => (a.keeps ?? Infinity) - (b.keeps ?? Infinity));
     const passive = stocks.filter((stock) => stock.frequency === 0);
     const sharesInput = (stock) => amountInput({
       value: stock.shares || null, label: `${stock.acronym} shares you own`, className: 'short', placeholder: '0', blank: 0,
-      onvalue: (shares) => update({ shares: { ...settings.shares, [stock.id]: shares } }),
+      onvalue: (shares) => {
+        // Payout progress and cost loaded from Torn no longer match shares typed in by hand.
+        const holdings = { ...settings.holdings };
+        delete holdings[stock.id];
+        update({ shares: { ...settings.shares, [stock.id]: shares }, holdings });
+      },
     });
 
     output.replaceChildren(
@@ -171,6 +202,23 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
         h('h2', {}, `When your deposit ends on ${endDate()}`),
         h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
         describePlan(settings.cash + settings.deposit.payout, BANK_RULES.depositLimit)) : '',
+      held.length ? h('section', { className: 'panel' },
+        h('h2', {}, 'Should you sell anything?'),
+        h('h3', {}, 'Now'),
+        describeSwap(settings.cash, settings.bankBusy ? 0 : BANK_RULES.depositLimit),
+        settings.deposit && [h('h3', {}, `When your deposit ends on ${endDate()}`),
+          describeSwap(settings.cash + settings.deposit.payout, BANK_RULES.depositLimit, true),
+          h('p', { className: 'muted' }, 'Choose one or the other: selling now changes what is best later.')],
+        h('h3', {}, 'What your blocks earn, weakest first'),
+        table([
+          { label: 'Stock', cell: (stock) => h('span', { title: stock.name }, stock.acronym) },
+          { label: 'Blocks', num: true, cell: (stock) => String(blocksOwned(stock.requirement, stock.shares)) },
+          { label: 'Worth now', num: true, cell: (stock) => shortMoney(stock.shares * stock.price) },
+          { label: 'Since you bought', num: true, cell: (stock) => (stock.paid ? percent((stock.shares * stock.price) / stock.paid - 1) : 'Unknown') },
+          { label: 'Next payout', num: true, cell: (stock) => (stock.available ? 'Ready to collect' : stock.progress === undefined ? 'Unknown' : `${Math.max(0, stock.frequency - stock.progress)} days`) },
+          { label: 'Last block returns', num: true, cell: (stock) => (stock.keeps === null ? 'Not valued' : rate(stock.keeps)) },
+        ], held),
+        h('p', { className: 'muted small' }, `Compares yearly income only and cannot tell whether a share price will rise or fall. A swap is suggested only if it earns back its costs within a year and is still ${SWAP_MIN_GAIN * 100}% ahead. It looks at selling from one or two stocks, and never suggests selling perk stocks or payouts you have not valued.`)) : '',
       h('section', { className: 'panel' },
         h('h2', {}, 'Bank'),
         oddRate && h('p', { className: 'bad' }, `Torn lists a best rate of ${rate(baseApr)}, outside the range expected before merits. It may already include them, so treat these figures with care.`),
@@ -233,4 +281,5 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     position, output);
   drawPosition();
   drawResults();
+  if (settings.autoFill) fillIn();
 }

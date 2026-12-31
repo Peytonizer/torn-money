@@ -29,6 +29,15 @@ export async function loadPosition({ client, catalogue, now = () => Math.floor(D
   await part('Shares', async () => {
     const { stocks } = await client.request('/user/stocks');
     position.shares = Object.fromEntries(stocks.map((stock) => [stock.id, stock.shares]));
+    position.holdings = Object.fromEntries(stocks.map(({ id, shares, bonus, transactions }) => {
+      const bought = transactions.reduce((sum, lot) => sum + lot.shares, 0);
+      return [id, {
+        progress: bonus.progress,
+        available: bonus.available,
+        // Only trusted when the purchases listed add up to the shares held.
+        paid: bought === shares ? transactions.reduce((sum, lot) => sum + lot.shares * lot.price, 0) : null,
+      }];
+    }));
   });
   await part('Bank merits', async () => {
     const id = await catalogue.getBankMeritId();

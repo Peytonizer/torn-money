@@ -11,7 +11,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
   marked.
 - **Stocks and bank**: the split between stock blocks and the bank that earns the most in a year,
-  and whether another bank merit or the TCI block is worth it.
+  whether another bank merit or the TCI block is worth it, and whether to sell a block for a better one.
 - **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
   they cost at current listings, and whether stocking up for Museum Day has paid off.
 
@@ -25,7 +25,7 @@ It only reads Torn's official API. It never buys, sells, travels or does anythin
 2. Paste it into the app's Settings page.
 3. On the same page, set the yearly return your own bank pays. Flips are judged against it.
 
-A Public key is enough. To fill in your cash, bank merits and shares automatically, use a Limited key,
+A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
 or a custom key that includes the user selections `money`, `stocks` and `merits`.
 
 ### Your key
@@ -52,6 +52,8 @@ rather than a web address. It is forgotten when you close the tab unless you cho
   costs twice the last, each bank merit adds 5% of the listed rate, TCI multiplies the result by 1.1,
   and deposits stop at $2b.
 - Payouts with no market price, such as energy, count for nothing until you enter your own value.
+- Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
+  a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.
 
 ## Running it locally

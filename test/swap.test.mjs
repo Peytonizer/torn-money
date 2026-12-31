@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BANK_RULES as rules } from '../js/config.js';
+import { bestSwap, holdReturn, saleOption } from '../js/core/swap.js';
+
+const stock = (id, requirement, price, value, shares = 0, extra = {}) => ({ id, acronym: id, requirement, price, value, shares, frequency: 7, ...extra });
+const run = (stocks, capital, options = {}) => bestSwap({ stocks, capital, tci: null, baseApr: 0.49, merits: 10, bankRoom: 0, rules, saleFee: 0.001, minGain: 0.03, ...options });
+
+// Prices and payouts seen on 31 December 2026.
+const ewm = (shares) => stock('EWM', 1e6, 291.73, 1_015_320, shares);
+const prn = (shares = 0) => stock('PRN', 1e6, 641.94, 3_931_761, shares);
+
+test('a weak block is swapped once there is enough cash to finish the trade', () => {
+  assert.equal(run([ewm(1e6), prn()], 0).swap, null, 'EWM alone cannot buy PRN');
+  const { swap } = run([ewm(1e6), prn()], 355e6);
+  assert.deepEqual(swap.sales.map((sale) => [sale.stock.id, sale.keep]), [['EWM', 0]]);
+  assert.equal(swap.plan.purchases[0].stock.id, 'PRN');
+  assert.ok(Math.abs(swap.gain - (3_931_761 - 1_015_320) * (365 / 7)) < 1);
+});
+
+test('nothing is sold when the best holding is already held', () => {
+  assert.equal(run([ewm(0), prn(1e6)], 0).swap, null);
+  assert.equal(run([ewm(1e6), prn()], 700e6).swap, null, 'enough cash to own both');
+});
+
+test('the last of several blocks goes first', () => {
+  const { swap } = run([ewm(3e6), prn()], 100e6);
+  assert.equal(swap.sales[0].keep, 1);
+  assert.equal(swap.sales[0].shares, 2e6);
+  assert.ok(Math.abs(holdReturn(ewm(3e6), 0) - holdReturn(ewm(1e6), 0) / 2) < 1e-12);
+});
+
+test('two small blocks can be combined', () => {
+  const stocks = [stock('A', 100, 1e6, 1e5, 100), stock('B', 100, 1e6, 1e5, 100), stock('C', 100, 1.9e6, 5e6)];
+  assert.deepEqual(run(stocks, 0).swap.sales.map((sale) => sale.stock.id).sort(), ['A', 'B']);
+});
+
+test('marginal gains, perks and unvalued payouts are left alone', () => {
+  const near = [stock('A', 100, 1e6, 1e5, 100), stock('B', 100, 0.99e6, 1.02e5)];
+  assert.equal(run(near, 0).swap, null);
+  const unknown = [stock('A', 100, 1e6, null, 100), stock('P', 100, 1e6, null, 100, { frequency: 0 }), stock('B', 100, 1e6, 9e6)];
+  const result = run(unknown, 0);
+  assert.equal(result.swap, null);
+  assert.equal(result.considered, 0);
+});
+
+test('a part-earned payout counts against selling', () => {
+  const costs = (progress) => saleOption(stock('A', 100, 1e6, 7e6, 100, { progress }), 0, 0.001).oneOff;
+  assert.ok(Math.abs(costs(6) - costs(0) - 6e6) < 1e-6);
+});
+
+test('a large portfolio is checked quickly', () => {
+  const stocks = Array.from({ length: 22 }, (_, i) => stock(`S${i}`, 1e6, 100 + i * 40, 5e5 * (1 + (i % 5)), i < 12 ? 3e6 : 0));
+  const started = performance.now();
+  run(stocks, 2.4e9, { bankRoom: 2e9 });
+  const took = performance.now() - started;
+  assert.ok(took < 1500, `${Math.round(took)} ms`);
+});

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (31 December 2026)
+
+- Stocks and bank: advice on whether to sell blocks to fund something better, now and when a running
+  deposit ends, with what each block you own returns.
+- With a Limited or custom key, the page loads your position whenever it opens, including what you
+  paid for shares and when each payout is due.
+
 ## 0.3.1 (31 December 2026)
 
 - Stocks and bank: plans ahead for the day a running deposit pays out.

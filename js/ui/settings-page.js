@@ -29,9 +29,14 @@ export function settingsPage(page) {
     try {
       const { info } = await torn.request('/key/info');
       saveKey(key, remember.checked);
+      const allowed = info.selections?.user ?? [];
+      const readsPosition = ['Limited Access', 'Full Access'].includes(info.access.type)
+        || (info.access.type === 'Custom' && ['money', 'stocks', 'merits'].every((name) => allowed.includes(name)));
+      settings.autoFill = readsPosition;
+      saveSettings(settings);
       keyInput.value = '';
       keyStatus.className = 'status good';
-      keyStatus.textContent = `Key saved. Access level: ${info.access.type}.`;
+      keyStatus.textContent = `Key saved. Access level: ${info.access.type}.${readsPosition ? ' Stocks and bank will load your position when you open it.' : ''}`;
     } catch (error) {
       torn.setKey(loadKey());
       keyStatus.className = 'status bad';
@@ -69,6 +74,8 @@ export function settingsPage(page) {
           h('button', { type: 'button', onclick: () => {
             clearKey();
             torn.setKey(null);
+            settings.autoFill = false;
+            saveSettings(settings);
             keyStatus.className = 'status';
             keyStatus.textContent = 'Key removed.';
           } }, 'Remove key')),

@@ -124,15 +124,15 @@ export function allocate({ capital, stocks, apr, bankRoom, steps = 4000 }) {
 }
 
 /** Best plan with and without buying the TCI block, whose only income is the better bank rate. */
-export function bestPlan({ capital, stocks, tci, baseApr, merits, bankRoom, rules }) {
+export function bestPlan({ capital, stocks, tci, baseApr, merits, bankRoom, rules, steps }) {
   const ownsTci = Boolean(tci) && tci.shares >= tci.requirement;
   const plain = {
-    ...allocate({ capital, stocks, bankRoom, apr: bankApr(baseApr, merits, ownsTci, rules) }), buysTci: false,
+    ...allocate({ capital, stocks, bankRoom, steps, apr: bankApr(baseApr, merits, ownsTci, rules) }), buysTci: false,
   };
   if (!tci || ownsTci || !bankRoom) return plain;
   const cost = Math.ceil((tci.requirement - tci.shares) * tci.price);
   if (cost > capital) return plain;
-  const boosted = allocate({ capital: capital - cost, stocks, bankRoom, apr: bankApr(baseApr, merits, true, rules) });
+  const boosted = allocate({ capital: capital - cost, stocks, bankRoom, steps, apr: bankApr(baseApr, merits, true, rules) });
   if (boosted.income <= plain.income) return plain;
   return { ...boosted, rate: boosted.income / capital, buysTci: true, tciCost: cost };
 }
