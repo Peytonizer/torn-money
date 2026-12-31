@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   cash: 0,
   merits: 0,
   bankBusy: false,
+  deposit: null, // {principal, profit, payout, until} of a running deposit, when loaded from Torn
   shares: {}, // stock id to shares held
   payoutValues: {}, // stock id to the user's own dollar value for one payout
 };

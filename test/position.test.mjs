@@ -7,12 +7,13 @@ const now = () => 1000;
 
 test('a full position is read, leaving out company and faction money', async () => {
   const replies = {
-    '/user/money': { money: { wallet: 1, vault: 10, cayman_bank: 100, company: 5000, faction: { money: 9000 }, city_bank: { until: 2000 } } },
+    '/user/money': { money: { wallet: 1, vault: 10, cayman_bank: 100, company: 5000, faction: { money: 9000 }, city_bank: { until: 2000, amount: 2363, profit: 363 } } },
     '/user/stocks': { stocks: [{ id: 15, shares: 20 }] },
     '/user/merits': { merits: { upgrades: [{ id: 3, level: 9 }, { id: 4, level: 6 }] } },
   };
   const result = await loadPosition({ client: { request: async (path) => replies[path] }, catalogue, now });
-  assert.deepEqual(result.position, { cash: 111, bankBusy: true, shares: { 15: 20 }, merits: 6 });
+  assert.deepEqual(result.position, {
+    cash: 111, bankBusy: true, deposit: { principal: 2000, profit: 363, payout: 2363, until: 2000 }, shares: { 15: 20 }, merits: 6 });
   assert.deepEqual(result.problems, []);
 });
 

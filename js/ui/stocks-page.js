@@ -55,7 +55,13 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
   const position = h('section', { className: 'panel' });
   const output = h('div');
   let notice = null;
-  let deposit = null;
+  // A deposit that has since ended no longer blocks the bank.
+  if (settings.deposit && settings.deposit.until <= Date.now() / 1000) {
+    Object.assign(settings, { deposit: null, bankBusy: false });
+    saveSettings({ ...loadSettings(), deposit: null, bankBusy: false });
+  }
+
+  const endDate = () => date(Math.floor(settings.deposit.until / 86400));
 
   function update(changes) {
     Object.assign(settings, changes);
@@ -69,7 +75,6 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     button.disabled = true;
     const result = await loadPosition({ client: torn, catalogue });
     if (!isCurrent()) return;
-    deposit = result.deposit;
     const filled = Object.keys(result.position).length > 0;
     notice = {
       tone: result.problems.length ? 'bad' : 'good',
@@ -91,11 +96,15 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
         select('Bank merits', Array.from({ length: BANK_RULES.maxMerits + 1 }, (_, i) => [i, `${i} of ${BANK_RULES.maxMerits}`]), settings.merits, (value) => update({ merits: Number(value) })),
         h('button', { onclick: fillIn }, 'Fill in from Torn')),
       h('label', { className: 'check' },
-        h('input', { type: 'checkbox', checked: settings.bankBusy, onchange: (event) => update({ bankBusy: event.currentTarget.checked }) }),
+        h('input', { type: 'checkbox', checked: settings.bankBusy, onchange: (event) => {
+          // Changing this by hand means the deposit loaded from Torn is no longer to be trusted.
+          update({ bankBusy: event.currentTarget.checked, deposit: null });
+          drawPosition();
+        } }),
         'I have a bank deposit running, so I cannot add to it'),
       h('p', { className: 'muted small' }, 'Filling in needs a Limited or custom key. With a Public key, type your details here and your shares in the table below. They are saved only in this browser.'),
       notice && h('p', { className: `status ${notice.tone}`, role: 'status' }, notice.text),
-      deposit && h('p', {}, `Your deposit of ${shortMoney(deposit.amount)} pays ${shortMoney(deposit.profit)} on ${date(Math.floor(deposit.until / 86400))}. Torn gives its rate as ${deposit.interest_rate}%.`));
+      settings.deposit && h('p', {}, `Your ${shortMoney(settings.deposit.principal)} deposit ends on ${endDate()} and pays back ${shortMoney(settings.deposit.payout)}, including ${shortMoney(settings.deposit.profit)} profit.`));
   }
 
   function drawResults() {
@@ -112,21 +121,29 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     const longest = bestTerm(terms.map((term) => ({ ...term, apr: term.baseApr })));
     const { baseApr } = longest;
     const apr = bankApr(baseApr, settings.merits, ownsTci, BANK_RULES);
-    const bankRoom = settings.bankBusy ? 0 : BANK_RULES.depositLimit;
-    const plan = bestPlan({
-      capital: settings.cash, stocks, tci, baseApr, merits: settings.merits, bankRoom, rules: BANK_RULES,
-    });
-    const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
     const oddRate = baseApr < EXPECTED_BASE_APR.low || baseApr > EXPECTED_BASE_APR.high;
 
-    const lines = [];
-    if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate.`));
-    if (plan.deposit > 0) lines.push(h('li', {}, h('strong', {}, `Bank ${shortMoney(plan.deposit)} `), `for ${longest.days} days at ${rate(planApr)} a year: ${shortMoney((plan.deposit * planApr * longest.days) / 365)} profit when it ends.`));
-    for (const item of plan.purchases) {
-      lines.push(h('li', {}, h('strong', {}, `Buy ${number(item.shares)} ${item.stock.acronym} `),
-        `for ${shortMoney(item.cost)}, to reach ${item.target} block${item.target === 1 ? '' : 's'}: ${shortMoney(item.income)} a year (${rate(item.rate)}).`));
+    /** The best plan for an amount of cash, as page content. */
+    function describePlan(capital, bankRoom) {
+      const plan = bestPlan({ capital, stocks, tci, baseApr, merits: settings.merits, bankRoom, rules: BANK_RULES });
+      const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
+      if (!plan.income) {
+        return h('p', {}, `${shortMoney(capital)} is not enough for another block${bankRoom ? '' : ', and the bank is in use'}.`);
+      }
+      const lines = [];
+      if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate.`));
+      if (plan.deposit > 0) lines.push(h('li', {}, h('strong', {}, `Bank ${shortMoney(plan.deposit)} `), `for ${longest.days} days at ${rate(planApr)} a year: ${shortMoney((plan.deposit * planApr * longest.days) / 365)} profit when it ends.`));
+      for (const item of plan.purchases) {
+        lines.push(h('li', {}, h('strong', {}, `Buy ${number(item.shares)} ${item.stock.acronym} `),
+          `for ${shortMoney(item.cost)}, to reach ${item.target} block${item.target === 1 ? '' : 's'}: ${shortMoney(item.income)} a year (${rate(item.rate)}).`));
+      }
+      if (plan.spare >= 1) lines.push(h('li', {}, `${shortMoney(plan.spare)} left over. It does not reach another block${bankRoom ? '' : ', and the bank is in use'}.`));
+      return h('div', {},
+        h('ul', { className: 'plan' }, lines),
+        h('p', {}, h('strong', {}, `${shortMoney(plan.income)} a year, or ${rate(plan.rate)}.`),
+          ' This assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time.'),
+        h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. Shares you already own are left alone.`));
     }
-    if (settings.cash && plan.spare >= 1) lines.push(h('li', {}, `${shortMoney(plan.spare)} left over. It does not reach another block${settings.bankBusy ? ' and the bank is in use' : ''}.`));
 
     const merit = nextMerit({
       deposit: settings.bankBusy ? BANK_RULES.depositLimit : Math.min(settings.cash, BANK_RULES.depositLimit),
@@ -147,13 +164,13 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
 
     output.replaceChildren(
       h('section', { className: 'panel' },
-        h('h2', {}, 'Best use of your cash'),
-        settings.cash ? h('div', {},
-          h('ul', { className: 'plan' }, lines),
-          h('p', {}, h('strong', {}, `${shortMoney(plan.income)} a year, or ${rate(plan.rate)}.`),
-            ' This assumes prices, payouts and bank rates stay as they are, and that you renew the deposit each time.'),
-          h('p', { className: 'muted small' }, `Share prices move, and could gain or lose more than the payouts. Selling shares costs ${SHARE_SALE_FEE * 100}%. Shares you already own are left alone.`))
+        h('h2', {}, 'Best use of your cash now'),
+        settings.cash ? describePlan(settings.cash, settings.bankBusy ? 0 : BANK_RULES.depositLimit)
           : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
+      settings.deposit ? h('section', { className: 'panel' },
+        h('h2', {}, `When your deposit ends on ${endDate()}`),
+        h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
+        describePlan(settings.cash + settings.deposit.payout, BANK_RULES.depositLimit)) : '',
       h('section', { className: 'panel' },
         h('h2', {}, 'Bank'),
         oddRate && h('p', { className: 'bad' }, `Torn lists a best rate of ${rate(baseApr)}, outside the range expected before merits. It may already include them, so treat these figures with care.`),

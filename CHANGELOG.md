@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (31 December 2026)
+
+- Stocks and bank: plans ahead for the day a running deposit pays out.
+- Fixed a running deposit being shown with its profit counted as part of the amount deposited.
+- Menus line up with other fields in Safari.
+
 ## 0.3.0 (31 December 2026)
 
 - Museum page: the cost of every set against its value in points, live listing prices for a chosen

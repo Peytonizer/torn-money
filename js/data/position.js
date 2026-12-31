@@ -6,7 +6,6 @@
 export async function loadPosition({ client, catalogue, now = () => Math.floor(Date.now() / 1000) }) {
   const position = {};
   const problems = [];
-  let deposit = null;
 
   async function part(label, action) {
     try {
@@ -20,8 +19,12 @@ export async function loadPosition({ client, catalogue, now = () => Math.floor(D
     const { money } = await client.request('/user/money');
     // Company and faction money is not personal cash to invest, so it is left out.
     position.cash = money.wallet + money.vault + money.cayman_bank;
-    deposit = money.city_bank?.until > now() ? money.city_bank : null;
-    position.bankBusy = Boolean(deposit);
+    const bank = money.city_bank;
+    // Torn's `amount` is what the deposit pays back, profit included (checked against a live response, 2026-12-31).
+    position.deposit = bank?.until > now()
+      ? { principal: bank.amount - bank.profit, profit: bank.profit, payout: bank.amount, until: bank.until }
+      : null;
+    position.bankBusy = Boolean(position.deposit);
   });
   await part('Shares', async () => {
     const { stocks } = await client.request('/user/stocks');
@@ -33,5 +36,5 @@ export async function loadPosition({ client, catalogue, now = () => Math.floor(D
     const { merits } = await client.request('/user/merits');
     position.merits = merits.upgrades.find((upgrade) => upgrade.id === id)?.level ?? 0;
   });
-  return { position, deposit, problems };
+  return { position, problems };
 }
