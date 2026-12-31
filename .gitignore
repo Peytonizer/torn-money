@@ -1,0 +1,20 @@
+# Secrets and personal data: never commit these
+.env
+.env.*
+*.local.json
+fixtures/private/
+
+# Internal working docs: real copies live in a private repo
+CLAUDE.local.md
+CLAUDE.md
+SPEC.md
+IDEAS.md
+
+# Generated output and dependencies
+_site/
+node_modules/
+
+# OS and editor noise
+.DS_Store
+.vscode/
+.idea/
