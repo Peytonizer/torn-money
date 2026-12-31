@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 (31 December 2026)
+
+- Plans now say when job points could end a deposit sooner, including right away.
+- Fixed the word "null" appearing under the position details.
+
 ## 0.5.0 (31 December 2026)
 
 - Oil rig employees: when a deposit could end if job points are spent on it, what each point is worth,

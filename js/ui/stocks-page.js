@@ -7,7 +7,7 @@ import { earlyFinish, pointWorth } from '../core/oilrig.js';
 import { bestSwap, holdReturn } from '../core/swap.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { date, h, money, number, percent, select, shortMoney, table } from './dom.js';
+import { date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
 
 const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 const when = (seconds) => `${dateTime.format(seconds * 1000)} Torn time`;
@@ -95,7 +95,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
   }
 
   function drawPosition() {
-    position.replaceChildren(
+    fill(position,
       h('h2', {}, 'Your position'),
       h('div', { className: 'controls' },
         h('label', { className: 'field' }, 'Cash to invest', amountInput({
@@ -134,6 +134,12 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     const limit = BANK_RULES.depositLimit * (1 + (settings.rig?.limitBoost ?? 0));
     const oddRate = baseApr < EXPECTED_BASE_APR.low || baseApr > EXPECTED_BASE_APR.high;
 
+    const now = Date.now() / 1000;
+    const finish = settings.deposit && earlyFinish({ now, until: settings.deposit.until, rig: settings.rig });
+    const endsToday = Boolean(finish) && finish.endIfSpentNow <= now;
+    let depositHeading = settings.deposit && `When your deposit ends on ${endDate()}`;
+    if (endsToday) depositHeading = 'If you end your deposit now with job points';
+    else if (finish && finish.end < settings.deposit.until) depositHeading += `, or ${date(Math.floor(finish.end / 86400))} with job points`;
     const situation = { stocks, tci, baseApr, merits: settings.merits, rules: BANK_RULES };
 
     function planLines(plan, bankRoom) {
@@ -188,7 +194,6 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
 
     function describeRig() {
       const { rig, deposit } = settings;
-      const finish = deposit && earlyFinish({ now: Date.now() / 1000, until: deposit.until, rig });
       return h('section', { className: 'panel' },
         h('h2', {}, `Your ${rig.rating}-star oil rig`),
         h('p', {}, rig.limitBoost
@@ -199,9 +204,10 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           h('dl', { className: 'facts' },
             h('div', {}, h('dt', {}, 'Job points now'), h('dd', {}, number(rig.points))),
             h('div', {}, h('dt', {}, 'Deposit ends'), h('dd', {}, when(deposit.until))),
-            h('div', {}, h('dt', {}, `Spend ${number(finish.pointsNow)} points now`), h('dd', {}, when(finish.endIfSpentNow))),
-            h('div', {}, h('dt', {}, 'Keep spending daily'), h('dd', { className: 'good' }, when(finish.end)))),
-          h('p', {}, `${rig.cost} points take ${rig.hours} hour${rig.hours === 1 ? '' : 's'} off, and you earn about ${rig.rating} points a day. On this deposit each point is worth about ${shortMoney(pointWorth(deposit.principal, apr, rig))}, if you reinvest straight away.`)));
+            h('div', {}, h('dt', {}, `Spend ${number(finish.pointsNow)} points now`), h('dd', { className: endsToday ? 'good' : '' }, endsToday ? 'Right away' : when(finish.endIfSpentNow))),
+            !endsToday && h('div', {}, h('dt', {}, 'Keep spending daily'), h('dd', { className: 'good' }, when(finish.end)))),
+          h('p', {}, `${rig.cost} points take ${rig.hours} hour${rig.hours === 1 ? '' : 's'} off, and you earn about ${rig.rating} points a day. On this deposit each point is worth about ${shortMoney(pointWorth(deposit.principal, apr, rig))}, if you reinvest straight away.`),
+          h('p', { className: 'muted small' }, 'Spend a few points first and check in Torn that the end time moves and the profit stays the same.')));
     }
 
     const paying = stocks.filter((stock) => stock.frequency > 0).map((stock) => {
@@ -222,13 +228,13 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       },
     });
 
-    output.replaceChildren(
+    fill(output,
       h('section', { className: 'panel' },
         h('h2', {}, 'Best use of your cash now'),
         settings.cash ? describePlan(settings.cash, settings.bankBusy ? 0 : limit)
           : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
       settings.deposit ? h('section', { className: 'panel' },
-        h('h2', {}, `When your deposit ends on ${endDate()}`),
+        h('h2', {}, depositHeading),
         h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
         describePlan(settings.cash + settings.deposit.payout, limit)) : '',
       settings.rig ? describeRig() : '',
@@ -236,7 +242,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
         h('h2', {}, 'Should you sell anything?'),
         h('h3', {}, 'Now'),
         describeSwap(settings.cash, settings.bankBusy ? 0 : limit),
-        settings.deposit && [h('h3', {}, `When your deposit ends on ${endDate()}`),
+        settings.deposit && [h('h3', {}, depositHeading),
           describeSwap(settings.cash + settings.deposit.payout, limit, true),
           h('p', { className: 'muted' }, 'Choose one or the other: selling now changes what is best later.')],
         h('h3', {}, 'What your blocks earn, weakest first'),

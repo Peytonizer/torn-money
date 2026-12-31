@@ -14,6 +14,14 @@ export function h(tag, props = {}, ...children) {
   return element;
 }
 
+/**
+ * Replaces an element's content, skipping empty values as h() does. The built-in replaceChildren
+ * would print a missing part of the page as the word "null".
+ */
+export function fill(element, ...children) {
+  element.replaceChildren(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+}
+
 const dollars = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 0 });
 export const number = (value) => dollars.format(value);
 export const money = (value) => (value < 0 ? `−$${number(-value)}` : `$${number(value)}`);

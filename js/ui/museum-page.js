@@ -6,7 +6,7 @@ import { buyFromListings, museumDayTest, resolveSet, setCost, setSeries } from '
 import { POINTS } from '../data/history.js';
 import { loadSettings } from '../data/settings.js';
 import { dateTicks, lineChart } from './chart.js';
-import { date, h, money, number, percent, select, shortMoney, table } from './dom.js';
+import { date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
 
 const LEADS = [120, 90, 60, 30, 14];
 const RANGES = [[365, '1 year'], [1096, '3 years'], [1826, '5 years'], [0, 'All']];
@@ -97,7 +97,7 @@ export async function museumPage(page, { items, events, catalogue, getHistory, c
         const total = rows.reduce((sum, row) => sum + row.cost, 0);
         const value = count * set.points * pointPrice;
         liveStatus.textContent = '';
-        live.replaceChildren(
+        fill(live,
           short.length
             ? h('p', { className: 'bad' }, `Not enough listed to make ${number(count)}: short of ${short.map((row) => row.item.name).join(', ')}.`)
             : h('p', {}, h('strong', {}, `${number(count)} set${count === 1 ? '' : 's'}: ${money(total)} to buy, ${money(value)} as points. `), signed(value / total - 1)),
@@ -242,11 +242,11 @@ export async function museumPage(page, { items, events, catalogue, getHistory, c
     }
     const now = latest(points, 'price');
     const yearAgo = priceAt(points, today - 365);
-    pointsPanel.replaceChildren(h('h2', {}, 'Points price'),
+    fill(pointsPanel, h('h2', {}, 'Points price'),
       now && yearAgo && h('p', {}, `${percent(now.value / yearAgo - 1)} over the past year, against ${percent(settings.hurdleApr)} from the bank.`),
       lineChart({ points: shown.map((row) => ({ day: row.day, value: row.price })), bands, ticks: dateTicks(from, today), formatX: date, formatValue: shortMoney, label: 'Daily average points price', height: 260 }),
       h('p', { className: 'muted small' }, 'Shaded: Museum Day.'));
   } catch (error) {
-    if (isCurrent()) pointsPanel.replaceChildren(h('h2', {}, 'Points price'), h('p', { className: 'bad' }, error.message));
+    if (isCurrent()) fill(pointsPanel, h('h2', {}, 'Points price'), h('p', { className: 'bad' }, error.message));
   }
 }
