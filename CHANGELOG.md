@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (31 December 2026)
+
+- Oil rig employees: when a deposit could end if job points are spent on it, what each point is worth,
+  and the higher bank limit at 10 stars, used in every plan.
+- Sell advice prefers fewer trades when results are close, and shows the next best option.
+
 ## 0.4.0 (31 December 2026)
 
 - Stocks and bank: advice on whether to sell blocks to fund something better, now and when a running

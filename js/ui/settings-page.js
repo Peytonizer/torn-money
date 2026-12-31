@@ -66,7 +66,7 @@ export function settingsPage(page) {
     h('section', { className: 'panel' },
       h('h2', {}, 'Torn API key'),
       h('p', {}, 'A ', h('strong', {}, 'Public'), ' key is all this needs. Create one in Torn under Settings, API Keys.'),
-      h('p', {}, 'To have the Stocks and bank page fill in your own position, use a Limited key instead, or a custom key that includes the user selections money, stocks and merits.'),
+      h('p', {}, 'To have the Stocks and bank page fill in your own position, use a Limited key instead, or a custom key that includes the user selections money, stocks, merits, job and jobpoints.'),
       h('form', { onsubmit: submitKey },
         h('div', { className: 'controls' },
           h('label', { className: 'field' }, 'API key', keyInput),

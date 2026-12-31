@@ -26,7 +26,7 @@ It only reads Torn's official API. It never buys, sells, travels or does anythin
 3. On the same page, set the yearly return your own bank pays. Flips are judged against it.
 
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
-or a custom key that includes the user selections `money`, `stocks` and `merits`.
+or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
 
 ### Your key
 
@@ -50,7 +50,7 @@ rather than a web address. It is forgotten when you close the tab unless you cho
 - Stock requirements, payouts, prices and bank rates come live from Torn.
 - Torn does not publish some rules, so these come from the wiki and player guides: each extra block
   costs twice the last, each bank merit adds 5% of the listed rate, TCI multiplies the result by 1.1,
-  and deposits stop at $2b.
+  and deposits stop at $2b, or $3b for employees of a 10-star oil rig.
 - Payouts with no market price, such as energy, count for nothing until you enter your own value.
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.

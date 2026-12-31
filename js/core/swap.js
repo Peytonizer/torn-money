@@ -35,7 +35,7 @@ export function holdReturn(stock, saleFee) {
  * Perk stocks and payouts nobody has valued are never offered for sale: their worth is unknown.
  * Two sales at most keeps the advice easy to follow, and covers combining two small blocks.
  */
-export function bestSwap({ capital, stocks, tci, saleFee, minGain, ...rest }) {
+export function bestSwap({ capital, stocks, tci, saleFee, minGain, extraSaleGain, ...rest }) {
   const plan = (cash, sold, steps) => bestPlan({
     ...rest, capital: cash, tci, steps, stocks: stocks.filter((stock) => !sold.includes(stock.id)),
   });
@@ -55,17 +55,23 @@ export function bestSwap({ capital, stocks, tci, saleFee, minGain, ...rest }) {
     const gain = after.income - lost - base.income;
     return { sales, plan: after, proceeds, gain, oneOff, margin: gain - oneOff - minGain * proceeds };
   }
-  const better = (a, b) => (b && (!a || b.margin > a.margin) ? b : a);
-
-  let best = null;
-  for (const option of options) best = better(best, judge([option]));
+  const byMargin = (a, b) => b.margin - a.margin;
+  const singles = options.map((option) => judge([option])).sort(byMargin);
   // Pairs are screened on a coarser grid for speed, then the winner is recalculated in full.
   let pair = null;
   for (let i = 0; i < options.length; i++) {
     for (let j = i + 1; j < options.length; j++) {
-      if (options[i].stock !== options[j].stock) pair = better(pair, judge([options[i], options[j]], 800));
+      if (options[i].stock === options[j].stock) continue;
+      const result = judge([options[i], options[j]], 800);
+      if (!pair || result.margin > pair.margin) pair = result;
     }
   }
-  if (pair) best = better(best, judge(pair.sales));
-  return { base, swap: best && best.margin > 0 ? best : null, considered: options.length };
+  if (pair) pair = judge(pair.sales);
+  const worthwhile = [...singles, pair].filter((result) => result && result.margin > 0);
+  const single = worthwhile.find((result) => result !== pair);
+  // A second sale has to earn its place: near-ties go to the swap with fewer trades.
+  const usePair = worthwhile.includes(pair) && (!single || pair.margin > single.margin * (1 + extraSaleGain));
+  const swap = (usePair ? pair : single) ?? null;
+  const runnerUp = worthwhile.filter((result) => result !== swap).sort(byMargin)[0] ?? null;
+  return { base, swap, runnerUp, considered: options.length };
 }

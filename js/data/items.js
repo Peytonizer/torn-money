@@ -48,6 +48,9 @@ export function createCatalogue({ client, db, now = () => Math.floor(Date.now() 
       const { bank } = await cached(context, 'bank', '/torn/bank', HOUR_SECONDS);
       return bank.map((term) => ({ days: term.days, baseApr: term.rate / 100 }));
     },
+    async getCompanies() {
+      return (await cached(context, 'companies', '/torn/companies')).companies;
+    },
     /** Cheapest point on the market, or null if none are listed. */
     async getPointPrice() {
       const { pointsmarket } = await cached(context, 'points', '/market/pointsmarket', HOUR_SECONDS);

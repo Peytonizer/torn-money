@@ -4,7 +4,7 @@ import { BANK_RULES as rules } from '../js/config.js';
 import { bestSwap, holdReturn, saleOption } from '../js/core/swap.js';
 
 const stock = (id, requirement, price, value, shares = 0, extra = {}) => ({ id, acronym: id, requirement, price, value, shares, frequency: 7, ...extra });
-const run = (stocks, capital, options = {}) => bestSwap({ stocks, capital, tci: null, baseApr: 0.49, merits: 10, bankRoom: 0, rules, saleFee: 0.001, minGain: 0.03, ...options });
+const run = (stocks, capital, options = {}) => bestSwap({ stocks, capital, tci: null, baseApr: 0.49, merits: 10, bankRoom: 0, rules, saleFee: 0.001, minGain: 0.03, extraSaleGain: 0.1, ...options });
 
 // Prices and payouts seen on 31 December 2026.
 const ewm = (shares) => stock('EWM', 1e6, 291.73, 1_015_320, shares);
@@ -55,4 +55,16 @@ test('a large portfolio is checked quickly', () => {
   run(stocks, 2.4e9, { bankRoom: 2e9 });
   const took = performance.now() - started;
   assert.ok(took < 1500, `${Math.round(took)} ms`);
+});
+
+test('near-ties go to the swap with fewer sales, and the other is shown', () => {
+  // Invented figures: selling B and C together beats selling A by about 1%.
+  const stocks = [
+    stock('A', 100, 2.9e6, 959_000, 100), stock('B', 100, 1.7e6, 518_000, 100),
+    stock('C', 100, 1.1e6, 422_000, 100), stock('D', 100, 6.3e6, 4_000_000),
+  ];
+  const { swap, runnerUp } = run(stocks, 360e6);
+  assert.deepEqual(swap.sales.map((sale) => sale.stock.id), ['A']);
+  assert.deepEqual(runnerUp.sales.map((sale) => sale.stock.id).sort(), ['B', 'C']);
+  assert.ok(runnerUp.gain > swap.gain && runnerUp.gain < swap.gain * 1.1);
 });

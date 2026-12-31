@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS = {
   deposit: null, // {principal, profit, payout, until} of a running deposit, when loaded from Torn
   shares: {}, // stock id to shares held
   holdings: {}, // stock id to {progress, available, paid}, only when loaded from Torn
+  rig: null, // oil rig perks and job points, only when loaded from Torn
   autoFill: false, // reload the position from Torn whenever the page opens
   payoutValues: {}, // stock id to the user's own dollar value for one payout
 };
@@ -65,3 +66,7 @@ export const SHARE_SALE_FEE = 0.001;
 // A swap must beat holding by this share of the money raised, each year, after its costs. A
 // judgement, not a game rule: share prices easily move this much.
 export const SWAP_MIN_GAIN = 0.03;
+
+// Selling from a second stock must improve the result by at least this share, or the simpler swap is
+// suggested. Smaller differences are well within the error of the prices used.
+export const SWAP_EXTRA_SALE_GAIN = 0.1;

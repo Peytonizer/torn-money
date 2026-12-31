@@ -1,3 +1,5 @@
+import { rigPerks } from '../core/oilrig.js';
+
 /**
  * Reads the user's own cash, shares and bank merits. Needs a Limited key, or a custom key with the
  * money, stocks and merits selections. Each part is separate, so a narrower key still fills in
@@ -45,5 +47,21 @@ export async function loadPosition({ client, catalogue, now = () => Math.floor(D
     const { merits } = await client.request('/user/merits');
     position.merits = merits.upgrades.find((upgrade) => upgrade.id === id)?.level ?? 0;
   });
-  return { position, problems };
+  // Job details are extra: a custom key without them should not count as a failed load.
+  let jobProblem = null;
+  try {
+    const { job } = await client.request('/user/job');
+    position.rig = null;
+    if (job?.type === 'company') {
+      const companies = await catalogue.getCompanies();
+      if (rigPerks(job, companies, 0)) {
+        const { jobpoints } = await client.request('/user/jobpoints');
+        const held = jobpoints.companies.find((entry) => entry.company.id === job.type_id)?.points ?? 0;
+        position.rig = rigPerks(job, companies, held);
+      }
+    }
+  } catch (error) {
+    jobProblem = error.message;
+  }
+  return { position, problems, jobProblem };
 }

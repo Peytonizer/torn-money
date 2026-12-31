@@ -1,12 +1,16 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE, SWAP_MIN_GAIN } from '../config.js';
+import { BANK_RULES, EXPECTED_BASE_APR, SALE_FEES, SHARE_SALE_FEE, SWAP_EXTRA_SALE_GAIN, SWAP_MIN_GAIN } from '../config.js';
 import {
   bankApr, bestPlan, bestTerm, blockOption, blocksOwned, nextMerit, parsePayout, payoutValue,
 } from '../core/allocate.js';
+import { earlyFinish, pointWorth } from '../core/oilrig.js';
 import { bestSwap, holdReturn } from '../core/swap.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { date, h, money, number, percent, select, shortMoney, table } from './dom.js';
+
+const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+const when = (seconds) => `${dateTime.format(seconds * 1000)} Torn time`;
 
 const rate = (value) => `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
 
@@ -56,6 +60,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
   const position = h('section', { className: 'panel' });
   const output = h('div');
   let notice = null;
+  let jobProblem = null;
   // A deposit that has since ended no longer blocks the bank.
   if (settings.deposit && settings.deposit.until <= Date.now() / 1000) {
     Object.assign(settings, { deposit: null, bankBusy: false });
@@ -76,7 +81,8 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     drawPosition();
     const result = await loadPosition({ client: torn, catalogue });
     if (!isCurrent()) return;
-    const filled = Object.keys(result.position).length > 0;
+    jobProblem = result.jobProblem;
+    const filled = ['cash', 'shares', 'merits'].some((name) => name in result.position);
     notice = {
       tone: result.problems.length ? 'bad' : 'good',
       text: result.problems.length
@@ -106,7 +112,8 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
         'I have a bank deposit running, so I cannot add to it'),
       h('p', { className: 'muted small' }, 'Filling in needs a Limited or custom key. With a Public key, type your details here and your shares in the table below. They are saved only in this browser.'),
       notice && h('p', { className: `status ${notice.tone}`, role: 'status' }, notice.text),
-      settings.deposit && h('p', {}, `Your ${shortMoney(settings.deposit.principal)} deposit ends on ${endDate()} and pays back ${shortMoney(settings.deposit.payout)}, including ${shortMoney(settings.deposit.profit)} profit.`));
+      settings.deposit && h('p', {}, `Your ${shortMoney(settings.deposit.principal)} deposit ends on ${endDate()} and pays back ${shortMoney(settings.deposit.payout)}, including ${shortMoney(settings.deposit.profit)} profit.`),
+      jobProblem && h('p', { className: 'muted small' }, `Your job could not be checked, so oil rig perks are left out. ${jobProblem}`));
   }
 
   function drawResults() {
@@ -123,6 +130,8 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     const longest = bestTerm(terms.map((term) => ({ ...term, apr: term.baseApr })));
     const { baseApr } = longest;
     const apr = bankApr(baseApr, settings.merits, ownsTci, BANK_RULES);
+    // Fat Cat lifts the limit, so a 10-star oil rig changes every plan on this page.
+    const limit = BANK_RULES.depositLimit * (1 + (settings.rig?.limitBoost ?? 0));
     const oddRate = baseApr < EXPECTED_BASE_APR.low || baseApr > EXPECTED_BASE_APR.high;
 
     const situation = { stocks, tci, baseApr, merits: settings.merits, rules: BANK_RULES };
@@ -143,7 +152,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     function describeSwap(capital, bankRoom, later = false) {
       // Payout progress is only known for today, so a later date is judged without it.
       const known = later ? stocks.map((stock) => ({ ...stock, progress: undefined, available: undefined })) : stocks;
-      const { swap } = bestSwap({ ...situation, stocks: known, tci: known.find((stock) => stock.acronym === 'TCI'), capital, bankRoom, saleFee: SHARE_SALE_FEE, minGain: SWAP_MIN_GAIN });
+      const { swap, runnerUp } = bestSwap({ ...situation, stocks: known, tci: known.find((stock) => stock.acronym === 'TCI'), capital, bankRoom, saleFee: SHARE_SALE_FEE, minGain: SWAP_MIN_GAIN, extraSaleGain: SWAP_EXTRA_SALE_GAIN });
       if (!swap) return h('p', {}, 'Nothing. No sale here clearly beats keeping what you have.');
       return h('div', {},
         h('ul', { className: 'plan' },
@@ -152,7 +161,9 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
             sale.stock.available && ' A payout is ready: collect it first.',
             !sale.stock.available && sale.stock.progress > 0 && ` Next payout is in ${Math.max(0, sale.stock.frequency - sale.stock.progress)} days, and selling before then probably loses it.`)),
           planLines(swap.plan, bankRoom)),
-        h('p', {}, h('strong', {}, `${shortMoney(swap.gain)} more a year than not selling, `), `for about ${shortMoney(swap.oneOff)} in ${later ? 'fees. Check payout dates again before selling' : 'fees and part-earned payouts'}.`));
+        h('p', {}, h('strong', {}, `${shortMoney(swap.gain)} more a year than not selling, `), `for about ${shortMoney(swap.oneOff)} in ${later ? 'fees. Check payout dates again before selling' : 'fees and part-earned payouts'}.`),
+        runnerUp && h('p', {}, h('strong', {}, 'Next best: '),
+          `sell ${runnerUp.sales.map((sale) => `${number(sale.shares)} ${sale.stock.acronym}`).join(' and ')}, buy ${runnerUp.plan.purchases.map((item) => item.stock.acronym).join(' and ') || 'nothing'}, for ${shortMoney(runnerUp.gain)} more a year.`));
     }
 
     /** The best plan for an amount of cash, as page content. */
@@ -169,11 +180,29 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     }
 
     const merit = nextMerit({
-      deposit: settings.bankBusy ? BANK_RULES.depositLimit : Math.min(settings.cash, BANK_RULES.depositLimit),
+      deposit: settings.bankBusy ? limit : Math.min(settings.cash, limit),
       baseApr, merits: settings.merits, hasTci: ownsTci, rules: BANK_RULES,
     });
-    const tciGain = BANK_RULES.depositLimit * (bankApr(baseApr, settings.merits, true, BANK_RULES) - bankApr(baseApr, settings.merits, false, BANK_RULES));
+    const tciGain = limit * (bankApr(baseApr, settings.merits, true, BANK_RULES) - bankApr(baseApr, settings.merits, false, BANK_RULES));
     const tciCost = tci ? tci.requirement * tci.price : 0;
+
+    function describeRig() {
+      const { rig, deposit } = settings;
+      const finish = deposit && earlyFinish({ now: Date.now() / 1000, until: deposit.until, rig });
+      return h('section', { className: 'panel' },
+        h('h2', {}, `Your ${rig.rating}-star oil rig`),
+        h('p', {}, rig.limitBoost
+          ? `Your bank limit is ${shortMoney(limit)}. Players report you must still work there when you make the deposit.`
+          : `Your bank limit is ${shortMoney(limit)}. It rises by half at 10 stars.`),
+        !rig.cost && h('p', {}, 'Shortening a deposit with job points starts at 5 stars.'),
+        finish && h('div', {},
+          h('dl', { className: 'facts' },
+            h('div', {}, h('dt', {}, 'Job points now'), h('dd', {}, number(rig.points))),
+            h('div', {}, h('dt', {}, 'Deposit ends'), h('dd', {}, when(deposit.until))),
+            h('div', {}, h('dt', {}, `Spend ${number(finish.pointsNow)} points now`), h('dd', {}, when(finish.endIfSpentNow))),
+            h('div', {}, h('dt', {}, 'Keep spending daily'), h('dd', { className: 'good' }, when(finish.end)))),
+          h('p', {}, `${rig.cost} points take ${rig.hours} hour${rig.hours === 1 ? '' : 's'} off, and you earn about ${rig.rating} points a day. On this deposit each point is worth about ${shortMoney(pointWorth(deposit.principal, apr, rig))}, if you reinvest straight away.`)));
+    }
 
     const paying = stocks.filter((stock) => stock.frequency > 0).map((stock) => {
       const owned = blocksOwned(stock.requirement, stock.shares);
@@ -196,18 +225,19 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     output.replaceChildren(
       h('section', { className: 'panel' },
         h('h2', {}, 'Best use of your cash now'),
-        settings.cash ? describePlan(settings.cash, settings.bankBusy ? 0 : BANK_RULES.depositLimit)
+        settings.cash ? describePlan(settings.cash, settings.bankBusy ? 0 : limit)
           : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
       settings.deposit ? h('section', { className: 'panel' },
         h('h2', {}, `When your deposit ends on ${endDate()}`),
         h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
-        describePlan(settings.cash + settings.deposit.payout, BANK_RULES.depositLimit)) : '',
+        describePlan(settings.cash + settings.deposit.payout, limit)) : '',
+      settings.rig ? describeRig() : '',
       held.length ? h('section', { className: 'panel' },
         h('h2', {}, 'Should you sell anything?'),
         h('h3', {}, 'Now'),
-        describeSwap(settings.cash, settings.bankBusy ? 0 : BANK_RULES.depositLimit),
+        describeSwap(settings.cash, settings.bankBusy ? 0 : limit),
         settings.deposit && [h('h3', {}, `When your deposit ends on ${endDate()}`),
-          describeSwap(settings.cash + settings.deposit.payout, BANK_RULES.depositLimit, true),
+          describeSwap(settings.cash + settings.deposit.payout, limit, true),
           h('p', { className: 'muted' }, 'Choose one or the other: selling now changes what is best later.')],
         h('h3', {}, 'What your blocks earn, weakest first'),
         table([
@@ -226,7 +256,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           { label: 'Term', cell: (term) => `${term.days} days` },
           { label: 'Listed yearly rate', num: true, cell: (term) => rate(term.baseApr) },
           { label: `With your ${settings.merits} merit${settings.merits === 1 ? '' : 's'}${ownsTci ? ' and TCI' : ''}`, num: true, cell: (term) => rate(bankApr(term.baseApr, settings.merits, ownsTci, BANK_RULES)) },
-          { label: `Profit on ${shortMoney(BANK_RULES.depositLimit)}`, num: true, cell: (term) => shortMoney((BANK_RULES.depositLimit * bankApr(term.baseApr, settings.merits, ownsTci, BANK_RULES) * term.days) / 365) },
+          { label: `Profit on ${shortMoney(limit)}`, num: true, cell: (term) => shortMoney((limit * bankApr(term.baseApr, settings.merits, ownsTci, BANK_RULES) * term.days) / 365) },
         ], terms),
         h('h3', {}, 'Is another bank merit worth it?'),
         h('p', {}, merit
@@ -236,13 +266,13 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           : 'You already have all 10.'),
         tci && !ownsTci && h('div', {},
           h('h3', {}, 'Is TCI worth it?'),
-          h('p', {}, `On a full ${shortMoney(BANK_RULES.depositLimit)} deposit it adds about ${shortMoney(tciGain)} a year for ${shortMoney(tciCost)} of shares: a ${rate(tciGain / tciCost)} return.`)),
+          h('p', {}, `On a full ${shortMoney(limit)} deposit it adds about ${shortMoney(tciGain)} a year for ${shortMoney(tciCost)} of shares: a ${rate(tciGain / tciCost)} return.`)),
         h('p', {}, h('button', { onclick: (event) => {
           saveSettings({ ...loadSettings(), hurdleApr: apr });
           event.currentTarget.textContent = 'Saved for Seasonal flips';
           event.currentTarget.disabled = true;
         } }, `Make flips beat ${rate(apr)} a year`)),
-        h('p', { className: 'muted small' }, 'Assumed from player sources, not stated by Torn: each merit adds 5% of the listed rate, TCI multiplies the result by 1.1, and deposits stop at $2b.')),
+        h('p', { className: 'muted small' }, 'Assumed from player sources, not stated by Torn: each merit adds 5% of the listed rate, TCI multiplies the result by 1.1, and deposits stop at $2b, or $3b in a 10-star oil rig.')),
       h('section', { className: 'panel' },
         h('h2', {}, 'Stocks that pay'),
         h('p', { className: 'muted small' }, `Return is for the next block you could buy. Each extra block costs twice the last for the same payout. Items are valued at market price less your ${SALE_FEES[settings.saleVenue].label.toLowerCase()} sale fee. If Torn's payout has no market price, enter what it is worth to you.`),
