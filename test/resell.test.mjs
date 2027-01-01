@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bestResale, shopFlips } from '../js/core/resell.js';
+import { dealCandidates } from '../js/core/deals.js';
+import { getBazaarListings, getLowestInBazaars } from '../js/data/outside.js';
 import { getCheapest } from '../js/data/selling.js';
 
 const offer = (price, quantity, checked = 100) => ({ seller: 1, price, quantity, checked });
@@ -49,6 +51,35 @@ test('shop flips respect stock, the daily limit and cash', () => {
 
 test('the cheapest place to buy is found', async () => {
   const client = { request: async () => ({ itemmarket: { listings: [{ price: 90 }] } }) };
-  assert.deepEqual(await getCheapest({ client, itemId: 1, getBazaar: async () => [offer(95, 1)] }), { price: 90, place: 'item market' });
-  assert.deepEqual(await getCheapest({ client, itemId: 1, getBazaar: async () => [offer(80, 1)] }), { price: 80, place: 'bazaar' });
+  assert.deepEqual(await getCheapest({ client, itemId: 1, getLowest: async () => new Map([[1, 95]]) }), { price: 90, place: 'item market' });
+  assert.deepEqual(await getCheapest({ client, itemId: 1, getLowest: async () => new Map([[1, 80]]) }), { price: 80, place: 'bazaar' });
+});
+
+test('the shortlist keeps only items that could pass the full check, widest margin first', () => {
+  const item = (id, marketPrice) => ({ id, marketPrice });
+  const targets = [item(1, 1000), item(2, 1000), item(3, 1000), item(4, 1000), item(5, 10)];
+  const lowest = new Map([[1, 970], [2, 500], [3, 995], [5, 5]]);
+  assert.deepEqual(dealCandidates({ targets, lowest, limit: () => 100, minRate: 0.02, minProfit: 2000 }).map((entry) => entry.id), [2, 1]);
+});
+
+test('one summary request serves everyone, is refreshed later, and a failure is not kept', async () => {
+  let asked = 0;
+  const reply = async () => { asked++; return { ok: true, status: 200, json: async () => ({ items: [{ item_id: 1, lowest_price: 5 }, { item_id: 2, lowest_price: 1 }, { item_id: 3, lowest_price: null }] }) }; };
+  await assert.rejects(getLowestInBazaars(async () => ({ ok: false, status: 429 }), () => 0), /needs a rest/);
+  const [a] = await Promise.all([getLowestInBazaars(reply, () => 0), getLowestInBazaars(reply, () => 1000)]);
+  assert.deepEqual([[...a], asked], [[[1, 5]], 1]);
+  await getLowestInBazaars(reply, () => 200_000);
+  assert.equal(asked, 2);
+});
+
+test('a refusal from weav3r.dev is waited out and tried once more', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const replies = [{ ok: false, status: 429 }, { ok: true, status: 200, json: async () => ({ listings: [{ player_id: 1, quantity: 1, price: 9, last_checked: 1 }] }) }];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => replies.shift());
+  const listings = getBazaarListings(7);
+  const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+  await flush();
+  assert.equal(fetch.mock.callCount(), 1);
+  t.mock.timers.tick(30_000);
+  assert.equal((await listings)[0].price, 9);
 });

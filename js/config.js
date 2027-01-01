@@ -128,7 +128,8 @@ export const UNEVEN_TYPES = ['Primary', 'Secondary', 'Melee', 'Defensive'];
 // Stock under this many full loads may well be gone by the time you land. A judgement.
 export const THIN_STOCK_LOADS = 10;
 
-// Bazaar deals: everyday items sold in bulk, checked in batches to go easy on weav3r.dev.
+// Bazaar deals: everyday items sold in bulk. One summary picks the
+// likely ones, which are then checked in batches to go easy on weav3r.dev.
 export const DEAL_TYPES = [
   'Alcohol', 'Artifact', 'Booster', 'Candy', 'Drug', 'Energy Drink', 'Enhancer', 'Flower', 'Medical', 'Plushie',
   'Special', 'Supply Pack', 'Temporary',

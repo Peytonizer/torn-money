@@ -1,15 +1,17 @@
 import { torn } from '../api/torn.js';
 import { DEAL_BATCH, DEAL_FRESH_SECONDS, DEAL_TYPES, MIN_DEAL_PROFIT, MIN_DEAL_RATE, QUICK_FLIP_UNITS, SALE_FEES, SHOP_CHECKS, SHOP_DAY_LIMIT, UNEVEN_TYPES } from '../config.js';
-import { dealTargets } from '../core/deals.js';
+import { dealCandidates, dealTargets } from '../core/deals.js';
 import { maxUnits } from '../core/liquidity.js';
 import { bestResale, shopFlips } from '../core/resell.js';
-import { getBazaarListings } from '../data/outside.js';
+import { getBazaarListings, getLowestInBazaars } from '../data/outside.js';
 import { getListPrice, getLowestOnMarket } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
 import { addTrade } from './trades.js';
 import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
 
-let position = 0; // where the search got to, so coming back carries on instead of starting again
+// Items checked and found wanting: id to {at, price}. They are skipped until their lowest price changes.
+const passed = new Map();
+const PASS_MS = 10 * 60_000;
 
 /** Items a city shop sells for less than players pay. */
 export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, onbought = () => {} }) {
@@ -76,15 +78,23 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
   const bazaar = settings.saleVenue === 'bazaar';
   const fee = settings.saleVenue === 'anonymous' ? SALE_FEES.anonymous.fee : SALE_FEES.market.fee;
   const targets = dealTargets(items, DEAL_TYPES, settings.cash);
-  if (position >= targets.length) position = 0;
+  const limit = (item) => Math.min(QUICK_FLIP_UNITS, maxUnits(item.circulation, settings.liquidityCap));
   let busy = false;
   let found = [];
-  let checked = 0;
   const status = h('p', { className: 'status', role: 'status' });
   const results = h('div');
-  const button = h('button', { className: 'primary', onclick: () => run(targets.slice(position, position + DEAL_BATCH), true) });
-  const name = () => { button.textContent = `${position ? 'Check the next' : 'Check'} ${Math.min(DEAL_BATCH, targets.length - position)} items`; };
-  name();
+  const button = h('button', { className: 'primary', onclick: () => run(shortlist) }, 'Find bargains');
+
+  async function shortlist() {
+    status.textContent = 'Looking over every bazaar…';
+    const lowest = await getLowestInBazaars();
+    const skip = (item) => {
+      const last = passed.get(item.id);
+      return last && last.price === lowest.get(item.id) && Date.now() - last.at < PASS_MS;
+    };
+    const all = dealCandidates({ targets, lowest, limit, minRate: MIN_DEAL_RATE, minProfit: MIN_DEAL_PROFIT }).filter((item) => !skip(item));
+    return { batch: all.slice(0, DEAL_BATCH), lowest, left: Math.max(0, all.length - DEAL_BATCH) };
+  }
 
   function draw() {
     onresult(found);
@@ -104,47 +114,47 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
     ], found.sort((a, b) => b.profit - a.profit), undefined, { cards: true }));
   }
 
-  async function run(batch, advance) {
+  async function run(choose) {
     if (busy) return;
     busy = true;
     button.disabled = true;
     status.className = 'status';
-    const names = new Set(batch.map((item) => item.id));
-    found = found.filter((deal) => !names.has(deal.item.id));
     try {
+      const { batch, lowest, left } = await choose();
+      if (!isCurrent()) return;
+      const names = new Set(batch.map((item) => item.id));
+      found = found.filter((deal) => !names.has(deal.item.id));
       for (const [i, item] of batch.entries()) {
         status.textContent = `Checking ${item.name} (${i + 1} of ${batch.length})…`;
         const search = {
           listings: await getBazaarListings(item.id), average: item.marketPrice, fee, bazaar, cash: settings.cash,
-          limit: Math.min(QUICK_FLIP_UNITS, maxUnits(item.circulation, settings.liquidityCap)),
+          limit: limit(item),
           freshSince: Date.now() / 1000 - DEAL_FRESH_SECONDS, minRate: MIN_DEAL_RATE, minProfit: MIN_DEAL_PROFIT,
         };
         // Torn is only asked about the item market when bazaars alone suggest a deal.
-        if (bestResale({ ...search, lowestOnMarket: null })) {
-          const deal = bestResale({ ...search, lowestOnMarket: await getLowestOnMarket(torn, item.id) });
-          if (deal) found.push({ item, ...deal });
-        }
+        const deal = bestResale({ ...search, lowestOnMarket: null })
+          && bestResale({ ...search, lowestOnMarket: await getLowestOnMarket(torn, item.id) });
+        if (deal) found.push({ item, ...deal });
+        else if (lowest) passed.set(item.id, { at: Date.now(), price: lowest.get(item.id) });
         if (!isCurrent()) return;
-        checked++;
-        if (advance) position++;
         draw();
       }
-      status.textContent = found.length ? `${found.length} found in ${number(checked)} items checked. Be quick, others are looking too.`
-        : `Nothing worth buying in ${number(checked)} item${checked === 1 ? '' : 's'} checked. That is normal: most bazaars are priced within a few tenths of a per cent of each other.`;
+      const scope = lowest ? `Looked over ${number(targets.length)} items, and closely at ${number(batch.length)}. ` : '';
+      const more = left > 0 ? ` ${number(left)} more could be worth a look: tap again to check them.` : '';
+      status.textContent = scope + (found.length ? `${number(found.length)} worth buying. Be quick, others are looking too.`
+        : 'Nothing worth buying. That is normal: most cheap listings are too few to be worth it.') + more;
     } catch (error) {
       if (!isCurrent()) return;
       status.className = 'status bad';
       status.textContent = error.message;
     }
-    if (position >= targets.length) position = 0;
-    name();
     button.disabled = false;
     busy = false;
   }
 
   return h('section', { className: 'panel' }, h('h2', {}, 'Underpriced in bazaars now'),
     h('p', {}, `Buy these, then list them straight away as the cheapest seller. Only shows at least ${MIN_DEAL_RATE * 100}% and ${shortMoney(MIN_DEAL_PROFIT)} profit${settings.cash ? `, using up to ${shortMoney(settings.cash)}` : ''}.`),
-    h('div', { className: 'controls' }, button, picker && itemPicker(items, (item) => run([item], false))),
+    h('div', { className: 'controls' }, button, picker && itemPicker(items, (item) => run(async () => ({ batch: [item], lowest: null, left: 0 })))),
     status, results,
     h('p', { className: 'muted small' }, 'Buy every listing shown, because one left behind would undercut you. The price to list at is $1 under the next cheapest seller, and never above Torn’s average. Torn does not publish how fast items sell, so start small. Listings come from ', h('a', { href: 'https://weav3r.dev', rel: 'noopener' }, 'weav3r.dev'), '; item market prices can be an hour old.'));
 }

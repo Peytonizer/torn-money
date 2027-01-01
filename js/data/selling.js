@@ -1,7 +1,7 @@
 import { ODD_STOCK_SHARE, SALE_FEES } from '../config.js';
 import { compareVenues } from '../core/deals.js';
 import { maxUnits } from '../core/liquidity.js';
-import { getBazaarListings } from './outside.js';
+import { getBazaarListings, getLowestInBazaars } from './outside.js';
 
 const REUSE_MS = 10 * 60_000;
 const bazaars = new Map();
@@ -52,9 +52,9 @@ export async function getListPrice({ client, item, saleVenue, getBazaar = recent
 }
 
 /** The cheapest place to buy one item now, or null if nobody is selling. */
-export async function getCheapest({ client, itemId, getBazaar = recentBazaar }) {
-  const [listings, market] = await Promise.all([getBazaar(itemId), getLowestOnMarket(client, itemId)]);
-  const bazaar = listings[0]?.price ?? Infinity;
+export async function getCheapest({ client, itemId, getLowest = getLowestInBazaars }) {
+  const [lowest, market] = await Promise.all([getLowest(), getLowestOnMarket(client, itemId)]);
+  const bazaar = lowest.get(itemId) ?? Infinity;
   if (bazaar === Infinity && market === null) return null;
   return bazaar <= (market ?? Infinity) ? { price: bazaar, place: 'bazaar' } : { price: market, place: 'item market' };
 }

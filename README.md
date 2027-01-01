@@ -147,6 +147,9 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Forecasts beat each shelf's own average up to about three hours ahead, and not beyond. Later landings are
   marked as rough, and waits longer than three hours are not suggested.
 - Many shelves have no forecast at a given moment, and are shown that way.
+- **Find bargains** gets every item's lowest bazaar price in one request, then looks closely at up to 25 that
+  could leave a profit. weav3r.dev limits how much it will answer, so if it refuses, the app waits 30 seconds
+  and tries once more.
 - An underpriced bazaar listing is only shown if you could buy it, and everything cheaper, then list $1 under
   the next seller for at least 2% and $100,000 profit. The listing price never goes above Torn's average or the
   cheapest item market listing. On 1 January 2027, none of 36 busy items passed at that moment,

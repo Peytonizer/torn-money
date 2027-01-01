@@ -47,15 +47,55 @@ export async function getShelfHabits(fetch = (...args) => globalThis.fetch(...ar
 // weav3r.dev is free, and refused more after about 35 requests at a faster pace (1 January 2027). Every
 // panel shares this queue, so two of them loading together do not double the rate.
 const BAZAAR_GAP_MS = 1000;
+const BAZAAR_REST_MS = 30_000; // how long to stop for when it refuses. A judgement: it does not say
 let bazaarTurn = Promise.resolve();
+let bazaarAnswered = false;
 async function politeFetch(url, options) {
   const turn = bazaarTurn;
   let release;
   bazaarTurn = new Promise((resolve) => { release = resolve; });
   await turn;
-  setTimeout(release, BAZAAR_GAP_MS);
   // Waiting in the queue should not use up the request's time limit.
-  return globalThis.fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const send = () => globalThis.fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  let rest = BAZAAR_GAP_MS;
+  try {
+    const response = await send().catch((error) => {
+      // A refusal can reach the browser as a plain network failure, so one after earlier answers counts.
+      if (bazaarAnswered && error instanceof TypeError) return null;
+      throw error;
+    });
+    if (response && response.status !== 429) {
+      bazaarAnswered = true;
+      return response;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, BAZAAR_REST_MS); });
+    const second = await send();
+    if (second.status === 429) rest = BAZAAR_REST_MS;
+    return second;
+  } finally {
+    setTimeout(release, rest);
+  }
+}
+
+const SUMMARY_MS = 2 * 60_000;
+let summary = null;
+
+/**
+ * The lowest bazaar price of every item, in one request: Map of item id to price. It can trail the full
+ * listings slightly (11 of 12 matched, the other was 1% out, 1 January 2027), so use it to choose what to
+ * look at, not what to pay.
+ */
+export function getLowestInBazaars(fetch = politeFetch, now = Date.now) {
+  if (summary && now() - summary.at < SUMMARY_MS) return summary.prices;
+  const prices = getJson('https://weav3r.dev/api/marketplace', 'weav3r.dev, which supplies bazaar listings,', fetch).then((body) => {
+    if (!Array.isArray(body.items)) throw new Error('weav3r.dev sent something unexpected. Try again later.');
+    return new Map(body.items.filter((item) => item.lowest_price > 1).map((item) => [item.item_id, item.lowest_price]));
+  });
+  // The promise is kept, so panels asking together share one request. A failure is not.
+  const entry = { at: now(), prices };
+  summary = entry;
+  prices.catch(() => { if (summary === entry) summary = null; });
+  return prices;
 }
 
 /** The cheapest bazaar listings of one item, from weav3r.dev. */

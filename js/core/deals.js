@@ -17,6 +17,18 @@ export const dealTargets = (items, types, cash) => items
   .filter((item) => types.includes(item.type) && item.marketPrice > 0 && (!cash || item.marketPrice <= cash))
   .sort((a, b) => b.marketPrice * b.circulation - a.marketPrice * a.circulation);
 
+/**
+ * The targets whose cheapest bazaar listing leaves room for a worthwhile resale, widest margin first.
+ * Nothing sells above the average here, so an item that fails this cannot pass the full check.
+ * lowest: Map of item id to its cheapest bazaar price. limit: most units to buy of one item.
+ */
+export const dealCandidates = ({ targets, lowest, limit, minRate, minProfit }) => targets
+  .filter((item) => {
+    const price = lowest.get(item.id);
+    return price && item.marketPrice / price - 1 >= minRate && limit(item) * (item.marketPrice - price) >= minProfit;
+  })
+  .sort((a, b) => b.marketPrice / lowest.get(b.id) - a.marketPrice / lowest.get(a.id));
+
 const ODD_GAP = 0.05; // how far below both the average and the next seller counts as oddly cheap. A judgement
 const ODD_SELLERS = 3; // more sellers than this at a low price are the market, not a bargain
 
