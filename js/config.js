@@ -40,7 +40,9 @@ export const DEFAULT_SETTINGS = {
   shares: {}, // stock id to shares held
   holdings: {}, // stock id to {progress, available, paid}, only when loaded from Torn
   rig: null, // oil rig perks and job points, only when loaded from Torn
-  trades: [], // flips the user is holding: {id, itemId, units, paid, sellDay}
+  // What the user is holding to resell: {id, itemId, units, paid, sellDay, boughtAt, listedAt, listPrice}
+  trades: [],
+  sales: [], // what they have sold: see core/trades.js
   autoFill: false, // reload the position from Torn whenever the page opens
   // How the user flies. `edited` stops Torn's values replacing their own choice.
   travel: { method: 'Standard', capacity: 10, book: false, edited: false },
@@ -69,7 +71,17 @@ export const BATTLE_TARGETS = {
 };
 
 // Display choices for the Merits page, not measurements.
-export const AWARD_LISTS = { closeFrom: 0.5, closeLimit: 25, commonLimit: 20, soonDays: 14 };
+export const AWARD_LISTS = { closeFrom: 0.5, closeLimit: 25, commonLimit: 20, soonDays: 14, fastDays: 60, fastLimit: 15, buyMost: 250_000_000, buyLimit: 15 };
+export const PACE_DAYS = 60; // how far back a player's pace is measured. A judgement
+// Points for one energy refill. Source: George_1000's guide (2020), tornstats.com/guides/show/40. Not checked in game.
+export const REFILL_POINTS = 25;
+
+// When to change one of your bazaar prices: this far above the competition, or this far under what you
+// could ask. Judgements: busy items sit within 0.5% of each other.
+export const REPRICE_RULES = { undercutBy: 0.005, raiseBy: 0.03 };
+export const BAZAAR_CHECKS = { page: 30, today: 6 }; // most of your listings to check, dearest first
+export const PLAN_LENGTH = 6; // most moves to show on Today
+export const PLAN_TRIPS = 3; // best few trips to price live on Today
 
 // One-way base minutes, checked 2026-12-31: torntravel.com/handbook/destinations-overview and
 // torn.ing/flight-times agree to within a minute. Real flights vary by about 3% either way.

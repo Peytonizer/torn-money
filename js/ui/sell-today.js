@@ -6,12 +6,13 @@ import { bestResale, shopFlips } from '../core/resell.js';
 import { getBazaarListings } from '../data/outside.js';
 import { getListPrice, getLowestOnMarket } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
+import { addTrade } from './trades.js';
 import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
 
 let position = 0; // where the search got to, so coming back carries on instead of starting again
 
 /** Items a city shop sells for less than players pay. */
-export function shopPanel({ items, catalogue, isCurrent }) {
+export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, onbought = () => {} }) {
   const body = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Checking the city shops…'));
   const panel = h('section', { className: 'panel' }, h('h2', {}, 'Buy in a city shop, sell to players'), body);
   const { saleVenue, cash } = loadSettings();
@@ -26,6 +27,7 @@ export function shopPanel({ items, catalogue, isCurrent }) {
       const waiting = problem ? 'Not available' : 'Checking…';
       const ready = !problem && rows.every((row) => quotes.has(row.item.id));
       if (ready) rows.sort((a, b) => gain(b) - gain(a));
+      if (ready || problem) onresult(ready ? rows.map((row) => ({ ...row, profit: gain(row) })) : []);
       fill(body,
         rows.length === 0 ? h('p', {}, 'Nothing in the city shops sells for more than it costs right now.') : [
           ready && h('p', {}, gain(rows[0]) > 0
@@ -38,6 +40,12 @@ export function shopPanel({ items, catalogue, isCurrent }) {
             { label: saleVenue === 'bazaar' ? 'List in your bazaar at' : 'List on the item market at', num: true, cell: (row) => (quotes.has(row.item.id) ? money(quotes.get(row.item.id).price) : waiting) },
             { label: 'Buy', num: true, cell: (row) => number(row.units) },
             { label: 'Profit after any fee', num: true, cell: (row) => (quotes.has(row.item.id) ? h('strong', { className: gain(row) > 0 ? 'good' : 'bad' }, money(gain(row))) : waiting) },
+            { label: '', cell: (row) => h('button', { type: 'button', onclick: (event) => {
+              addTrade({ itemId: row.item.id, units: row.units, paid: row.cost, listPrice: quotes.get(row.item.id)?.price });
+              event.target.disabled = true;
+              event.target.textContent = 'Added';
+              onbought();
+            } }, 'I bought these') },
           ], rows, undefined, { cards: true }),
           problem && h('p', { className: 'warn' }, `Live prices stopped loading. ${problem}`)],
         h('p', { className: 'muted small' }, `Players report a limit of ${SHOP_DAY_LIMIT} shop items a day across all shops, so pick one row rather than adding them up. Shop stock runs out and refills.`));
@@ -58,12 +66,12 @@ export function shopPanel({ items, catalogue, isCurrent }) {
       if (problem) return;
     }
   }
-  load().catch((error) => { if (isCurrent()) fill(body, h('p', { className: 'bad' }, error.message)); });
+  load().catch((error) => { onresult([]); if (isCurrent()) fill(body, h('p', { className: 'bad' }, error.message)); });
   return panel;
 }
 
 /** Searches bazaars for stock that can be bought and listed again at once for more. */
-export function resalePanel({ items, isCurrent, picker = false }) {
+export function resalePanel({ items, isCurrent, picker = false, onresult = () => {}, onbought = () => {} }) {
   const settings = loadSettings();
   const bazaar = settings.saleVenue === 'bazaar';
   const fee = settings.saleVenue === 'anonymous' ? SALE_FEES.anonymous.fee : SALE_FEES.market.fee;
@@ -79,6 +87,7 @@ export function resalePanel({ items, isCurrent, picker = false }) {
   name();
 
   function draw() {
+    onresult(found);
     fill(results, found.length > 0 && table([
       { label: 'Item', cell: (deal) => deal.item.name },
       { label: 'Buy all of these', cell: (deal) => h('div', {}, deal.offers.map((offer) => h('div', {}, h('a', { href: `https://www.torn.com/bazaar.php?userId=${Number(offer.seller)}`, target: '_blank', rel: 'noopener noreferrer' }, `${number(offer.quantity)} at ${money(offer.price)}`)))) },
@@ -86,6 +95,12 @@ export function resalePanel({ items, isCurrent, picker = false }) {
       { label: 'Then list at', num: true, cell: (deal) => `${money(deal.price)}, ${deal.venue === 'bazaar' ? 'your bazaar' : 'item market'}` },
       { label: 'Profit after any fee', num: true, cell: (deal) => h('strong', { className: 'good' }, `${money(deal.profit)} (${percent(deal.rate)})`) },
       { label: 'Seen', num: true, cell: (deal) => `${Math.max(0, Math.round((Date.now() / 1000 - Math.min(...deal.offers.map((offer) => offer.checked))) / 60))} min ago` },
+      { label: '', cell: (deal) => h('button', { type: 'button', onclick: () => {
+        addTrade({ itemId: deal.item.id, units: deal.units, paid: Math.round(deal.cost / deal.units), listPrice: deal.price, listed: true });
+        found = found.filter((other) => other !== deal);
+        draw();
+        onbought();
+      } }, 'Bought and listed') },
     ], found.sort((a, b) => b.profit - a.profit), undefined, { cards: true }));
   }
 

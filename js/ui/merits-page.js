@@ -1,9 +1,11 @@
-import { AWARD_LISTS } from '../config.js';
+import { AWARD_LISTS, REFILL_POINTS } from '../config.js';
+import { awardCost } from '../core/award-effort.js';
 import { describeAwards, rankAwards } from '../core/awards.js';
 import { toDay } from '../core/series.js';
+import { loadPace } from '../data/award-pace.js';
 import { loadAwards } from '../data/awards.js';
 import { loadKey, loadSettings, saveSettings } from '../data/settings.js';
-import { date, fill, h, number, select, table } from './dom.js';
+import { date, fill, h, number, select, shortMoney, table } from './dom.js';
 
 const REUSE_MS = 15 * 60_000;
 let recent = null; // {key, at, found}, kept so moving between pages does not ask again
@@ -14,12 +16,12 @@ const titled = (text) => text[0].toUpperCase() + text.slice(1);
 // Rounded down, so nothing unfinished reads as 100%.
 const share = (award) => (award.done === null ? 'Not tracked' : `${Math.min(99, Math.floor(award.done * 100))}%`);
 
-export async function meritsPage(page, { client, reload, isCurrent }) {
+export async function meritsPage(page, { items, catalogue, client, reload, isCurrent }) {
   const today = toDay(Date.now() / 1000);
   const status = h('p', { className: 'status', role: 'status' }, 'Loading your awards…');
   const output = h('div');
   page.append(h('h1', {}, 'Merits'),
-    h('p', { className: 'muted' }, 'Honours and medals you have not earned yet, starting with the ones closest to done.'),
+    h('p', { className: 'muted' }, 'Honours and medals you have not earned yet, starting with the ones you would finish soonest.'),
     status, output);
 
   let found;
@@ -29,19 +31,26 @@ export async function meritsPage(page, { client, reload, isCurrent }) {
     if (!recent || recent.key !== loadKey() || Date.now() - recent.at > REUSE_MS) {
       const key = loadKey();
       const loaded = await loadAwards(client, (done, total) => { status.textContent = `Loading your awards: ${done} of ${total} categories.`; });
+      status.textContent = 'Working out your pace…';
+      const [pace, pointPrice] = await Promise.all([
+        loadPace({ client, awards: loaded.awards, today }).catch((error) => { loaded.failed.push('your pace'); loaded.problems.push(error.message); return new Map(); }),
+        catalogue.getPointPrice().catch(() => null),
+      ]);
+      Object.assign(loaded, { pace, pointPrice });
       recent = { key, at: loaded.failed.length ? 0 : Date.now(), found: loaded };
     }
     ({ found } = recent);
   } catch (error) {
     if (!isCurrent()) return;
     status.className = 'status bad';
-    status.textContent = `${error.message} This page needs a Minimal key or higher, or a custom key with the user selections honors, medals and merits.`;
+    status.textContent = `${error.message} This page needs a Minimal key or higher, or a custom key with the user selections honors, medals, merits and personalstats.`;
     return;
   }
   if (!isCurrent()) return;
   status.textContent = '';
 
-  const locked = describeAwards({ awards: found.awards, catalogue: found.catalogue, advice, today });
+  const locked = describeAwards({ awards: found.awards, catalogue: found.catalogue, advice, today,
+    effort: (award) => ({ days: found.pace.get(award.key) ?? null, ...awardCost(award, { items, pointPrice: found.pointPrice, refillPoints: REFILL_POINTS }) }) });
   const categories = [...new Set(locked.map((award) => award.category))].sort();
   if (chosen !== 'all' && !categories.includes(chosen)) chosen = 'all';
 
@@ -60,6 +69,8 @@ export async function meritsPage(page, { client, reload, isCurrent }) {
   const hide = { label: '', cell: (row) => h('button', { type: 'button', 'aria-label': `Hide ${row.name}`, onclick: () => setHidden(row.key, true) }, 'Hide') };
   const guides = { label: 'Guides', num: true, cell: (row) => number(row.guides.length) };
   const when = { label: 'Next chance', num: true, cell: (row) => (row.day === today ? h('strong', { className: 'good' }, 'Today') : date(row.day)) };
+  const pace = { label: 'At your pace', num: true, cell: (row) => (row.days === null ? 'No estimate' : row.days > 1095 ? 'Over three years' : `${number(row.days)} day${row.days === 1 ? '' : 's'}`) };
+  const cost = { label: 'Cost to finish', num: true, cell: (row) => h('div', {}, h('strong', {}, shortMoney(row.cost)), h('div', { className: 'muted small' }, row.how)) };
   const kind = { label: 'Type', cell: (row) => `${titled(row.category)} ${row.kind === 'honor' ? 'honour' : 'medal'}${row.oldCrimes ? ', old crimes' : ''}` };
 
   const folding = (name) => ({ open: opened[name], ontoggle: (event) => { opened[name] = event.target.open; } });
@@ -84,8 +95,10 @@ export async function meritsPage(page, { client, reload, isCurrent }) {
         select('Category', [['all', 'All'], ...categories.map((name) => [name, titled(name)])], chosen, (value) => { chosen = value; draw(); }),
         h('button', { type: 'button', onclick: () => { recent = null; reload(); } }, 'Refresh')),
       soon && datedSection,
-      section('Nearly there', `At least ${AWARD_LISTS.closeFrom * 100}% done. The last stretch of a big target can still be slow, so check how much is left.`, lists.close, [progress, done, holders], 'Nothing is this close.'),
-      section('Easy, say players', 'Awards that player guides call easy, with the most recommended first. “Guides” is how many of the five we checked name it.', lists.easy, [guides, done, holders], 'You have all of these.'),
+      section('Soonest at your pace', `Would finish within ${AWARD_LISTS.fastDays} days if you keep going as you have for the last 60.`, lists.fast, [pace, progress, holders], 'Nothing is on course to finish that soon.'),
+      section('Ones you can buy', 'Cheapest first, at Torn’s average prices. Drugs, drinks and refills have cooldowns or daily limits, so these still take time, and drugs have side effects.', lists.buy, [cost, progress, holders], 'Nothing left that you can simply buy.'),
+      section('Nearly there', `At least ${AWARD_LISTS.closeFrom * 100}% done. The last stretch of a big target can still be slow, so check how much is left.`, lists.close, [progress, done, pace, holders], 'Nothing is this close.'),
+      section('Easy, say players', 'Awards that player guides call easy, with the most recommended first. “Guides” is how many of the five we checked name it.', lists.easy, [guides, done, pace, holders], 'You have all of these.'),
       !soon && datedSection,
       section('What most players have', 'Many players holding an award suggests it is achievable, but some only come with time. Competition awards are left out.', lists.common, [progress, holders], 'Nothing here.'),
       lists.rest.length > 0 && h('section', { className: 'panel' }, h('h2', {}, 'Everything else'),

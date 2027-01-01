@@ -17,9 +17,10 @@ import { pricesPage } from './ui/prices-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
+import { tradesPage } from './ui/trades-page.js';
 import { travelPage } from './ui/travel-page.js';
 
-const ROUTES = { today: todayPage, networth: netWorthPage, items: itemsPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, merits: meritsPage, battlestats: battleStatsPage, settings: settingsPage };
+const ROUTES = { today: todayPage, networth: netWorthPage, items: itemsPage, trades: tradesPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, merits: meritsPage, battlestats: battleStatsPage, settings: settingsPage };
 const page = document.getElementById('page');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Today: one ordered list of what to do next, which never counts the same cash twice.
+- Trades: log what you buy and sell, and see your real profit and how long each item takes to sell for you.
+- My items: a check of your own bazaar prices, with what to change each one to. Needs a Limited key.
+- Merits: days to go at your own pace, and what it would cost to buy the ones you can.
+- Travel: countries are ranked on live selling prices instead of averages.
 - Today and Deals: what to buy and sell again today, from city shops or underpriced bazaars, using live prices.
 - Fixed: one oddly cheap seller could make a good trip look like a loss. A small, unusually cheap stock is now
   ignored when working out what to list at, and shown so you can check it.

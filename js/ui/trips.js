@@ -4,6 +4,7 @@ import { readShelf, stockChances } from '../core/shelf.js';
 import { planTrips } from '../core/travel.js';
 import { torn } from '../api/torn.js';
 import { getForeignStocks, getShelfHabits, loadTraveller } from '../data/outside.js';
+import { getListPrice } from '../data/selling.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 
 /** Takes flight type and capacity from Torn unless the user has set their own. */
@@ -16,7 +17,7 @@ export async function refreshTraveller() {
   saveSettings({ ...latest, travel: { ...latest.travel, method, capacity: found.capacity ?? Math.max(latest.travel.capacity, FLY_METHODS[method].capacity) } });
 }
 
-export async function currentTrips(items) {
+export async function currentTrips(items, prices) {
   const settings = loadSettings();
   const { travel, saleVenue, liquidityCap, cash } = settings;
   const method = FLY_METHODS[travel.method];
@@ -24,7 +25,7 @@ export async function currentTrips(items) {
   const [stocks, habits] = await Promise.all([getForeignStocks(), getShelfHabits()]);
   const fresh = habits && now - habits.updated < RESTOCK_FEED_MAX_AGE;
   return planTrips({
-    stocks, delays: LEAVE_DELAYS, minGain: LEAVE_MIN_GAIN,
+    stocks, prices, delays: LEAVE_DELAYS, minGain: LEAVE_MIN_GAIN,
     chances(code, good, minutes) {
       const shelf = fresh ? readShelf(habits.items[code]?.[good.id], good.quantity, now) : null;
       return shelf && stockChances(shelf, minutes, SHELF_SPREAD);
@@ -40,6 +41,39 @@ export async function currentTrips(items) {
     thinLoads: THIN_STOCK_LOADS,
     now,
   });
+}
+
+const MOST_ROUNDS = 4; // a live price can change what to buy, which then needs its own price
+
+/**
+ * Trips ranked on live selling prices. It starts from averages, prices what it would buy, then plans
+ * again, until nothing it suggests is unpriced. Live prices are capped at the average, because a gap in
+ * today's listings does not mean buyers will pay more.
+ * onplan(trips, quotes, settled) runs after each plan; onquote() as each price arrives.
+ * Returns the reason if prices stopped loading, or null.
+ */
+export async function liveTrips(items, { most = Infinity, onplan, onquote = () => {}, isCurrent }) {
+  const { saleVenue } = loadSettings();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const quotes = new Map();
+  for (let round = 1; ; round++) {
+    const prices = new Map([...quotes].map(([id, quote]) => [id, Math.min(quote.price, quote.average)]));
+    const trips = await currentTrips(items, prices);
+    if (!isCurrent()) return null;
+    const wanted = [...new Set(trips.slice(0, most).flatMap((trip) => trip.bag.map((good) => good.id)))].filter((id) => !quotes.has(id));
+    const settled = wanted.length === 0 || round > MOST_ROUNDS;
+    onplan(trips, quotes, settled);
+    if (settled) return null;
+    for (const id of wanted) {
+      try {
+        quotes.set(id, await getListPrice({ client: torn, item: byId.get(id), saleVenue }));
+      } catch (error) {
+        return error.message; // the next one would most likely fail too
+      }
+      if (!isCurrent()) return null;
+      onquote();
+    }
+  }
 }
 
 const clock = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' });

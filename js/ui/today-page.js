@@ -1,5 +1,5 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, DIP_CHECKS, LARGEST_FLIP_SHARE, QUICK_FLIP_UNITS, SALE_FEES } from '../config.js';
+import { BANK_RULES, BAZAAR_CHECKS, DIP_CHECKS, LARGEST_FLIP_SHARE, PLAN_TRIPS, QUICK_FLIP_UNITS, SALE_FEES } from '../config.js';
 import { dipNow } from '../core/dips.js';
 import { bestTerm } from '../core/allocate.js';
 import { relativePrice, schedule, shareBudget } from '../core/flips.js';
@@ -9,7 +9,10 @@ import { spareMoney, valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { keepAwake } from './awake.js';
-import { currentTrips, departure, describeBag, hours, refreshTraveller } from './trips.js';
+import { departure, describeBag, hours, liveTrips, refreshTraveller } from './trips.js';
+import { checkBazaar } from '../data/bazaar.js';
+import { planPanel } from './plan-panel.js';
+import { addTrade, heldTrades, pastSpeed } from './trades.js';
 import { getCheapest } from '../data/selling.js';
 import { resalePanel, shopPanel } from './sell-today.js';
 import { venuePrompt, venueTip } from './venue.js';
@@ -32,10 +35,40 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const nowPanel = h('section', { className: 'panel' });
   const quickPanel = h('section', { className: 'panel' });
   const soonPanel = h('section', { className: 'panel' });
-  const heldPanel = h('div');
   const progress = h('p', { className: 'muted', role: 'status' });
   const tripPanel = h('section', { className: 'panel' }, h('h2', {}, 'Best flight'), h('p', { className: 'muted' }, 'Loading foreign stock…'));
-  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', heldPanel, shopPanel({ items, catalogue, isCurrent }), resalePanel({ items, isCurrent }), quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
+  const held = heldTrades({ items, onchange: () => tradesChanged() });
+  const plan = planPanel({ cash: settings.cash, sources: ['your bazaar', 'city shops', 'flights'] });
+  const speed = (itemId, text) => [text, pastSpeed(itemId)].filter(Boolean).join(' ');
+  function planHeld() {
+    plan.set('held', loadSettings().trades.filter((trade) => !trade.listedAt && (trade.sellDay ?? 0) <= today && byId.has(trade.itemId)).map((trade) => ({
+      when: 'free', what: `List your ${number(trade.units)} ${byId.get(trade.itemId).name}`, href: `#/deals?item=${trade.itemId}`, time: 'A minute',
+      profit: Math.max(0, trade.units * (byId.get(trade.itemId).marketPrice * (1 - SALE_FEES[settings.saleVenue].fee) - trade.paid)),
+      why: speed(trade.itemId, trade.sellDay ? 'Its planned selling day is here.' : 'You bought it to sell again.'),
+    })));
+  }
+  planHeld();
+  page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', plan.element, held.element,
+    resalePanel({ items, isCurrent, onbought: () => tradesChanged(), onresult: (deals) => plan.set('resale', deals.map((deal) => ({
+      when: 'today', what: `Buy ${number(deal.units)} ${deal.item.name} from ${deal.offers.length === 1 ? 'a bazaar' : `${deal.offers.length} bazaars`}, then list at ${money(deal.price)}`,
+      why: speed(deal.item.id, 'Be quick. The links are in the section below.'), profit: deal.profit, cost: deal.cost, time: 'Minutes, then the wait to sell', href: `#/deals?item=${deal.item.id}`,
+    }))) }),
+    shopPanel({ items, catalogue, isCurrent, onbought: () => tradesChanged(), onresult: (rows) => plan.set('city shops', rows.filter((row) => row.profit > 0).slice(0, 1).map((row) => ({
+      when: 'today', what: `Buy ${number(row.units)} ${row.item.name} at ${row.shop}`, why: speed(row.item.id, ''), profit: row.profit, cost: row.units * row.cost, time: 'Minutes, then the wait to sell', href: '#/deals',
+    }))) }),
+    quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
+
+  checkBazaar({ client: torn, items, most: BAZAAR_CHECKS.today, isCurrent }).then(({ exists, open, listed, rows }) => {
+    if (!isCurrent()) return;
+    const undercut = rows.filter((row) => row.verdict === 'undercut');
+    const cheap = rows.filter((row) => row.verdict === 'cheap');
+    const names = (list) => list.map((row) => `${row.item.name} to ${money(row.suggested)}`).join(', ');
+    plan.set('your bazaar', [
+      exists && !open && listed > 0 && { when: 'free', what: 'Open your bazaar', why: 'It is closed, so nothing in it can sell.', time: 'A minute', href: '#/items', profit: Infinity },
+      cheap.length > 0 && { when: 'free', what: `Raise ${cheap.length} price${cheap.length === 1 ? '' : 's'} in your bazaar`, why: names(cheap), time: 'A minute', href: '#/items', profit: cheap.reduce((sum, row) => sum + row.quantity * (row.suggested - row.price), 0) },
+      undercut.length > 0 && { when: 'free', what: `Lower ${undercut.length} price${undercut.length === 1 ? '' : 's'} in your bazaar`, why: `You have been undercut: ${names(undercut)}`, time: 'A minute', href: '#/items' },
+    ].filter(Boolean));
+  }).catch(() => { if (isCurrent()) plan.set('your bazaar', []); }); // most likely a key without access: My items explains it
 
   let spare;
   try {
@@ -43,6 +76,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       const { position } = await loadPosition({ client: torn, catalogue });
       saveSettings({ ...loadSettings(), ...position });
       settings = loadSettings();
+      plan.setCash(settings.cash);
     }
     const [listed, terms, pointPrice] = await Promise.all([catalogue.getStocks(), catalogue.getBankTerms(), catalogue.getPointPrice()]);
     if (!isCurrent()) return;
@@ -63,7 +97,14 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     let content;
     try {
       await refreshTraveller();
-      const [best] = await currentTrips(items);
+      let best;
+      await liveTrips(items, { most: PLAN_TRIPS, isCurrent, onplan: (trips) => { [best] = trips; } });
+      if (best?.profit > 0 && best.perHour > 0) {
+        plan.set('flights', [{
+          when: 'today', what: `Fly to ${best.country} for ${describeBag(best.bag)}`, why: departure(best).text, cost: best.cost,
+          profit: best.landing ? best.landing.expected : best.profit, time: hours(best.minutes + (best.landing?.delay ?? 0)), href: '#/travel',
+        }]);
+      } else plan.set('flights', []);
       content = best?.profit > 0
         ? [h('p', {}, h('strong', {}, `${best.country}: `), `buy ${describeBag(best.bag)}. About ${shortMoney(best.profit)} profit for a ${hours(best.minutes)} round trip. Take ${shortMoney(best.cost)}.`),
           venueTip(best.sales, 'this trip'),
@@ -71,6 +112,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         : [h('p', {}, `No flight makes a profit with what is in stock now${settings.cash ? ` and the ${shortMoney(settings.cash)} you have` : ''}.`)];
     } catch (error) {
       content = [h('p', { className: 'muted' }, error.message)];
+      if (isCurrent()) plan.set('flights', []);
     }
     if (isCurrent()) fill(tripPanel, h('h2', {}, 'Best flight'), content, h('p', {}, h('a', { href: '#/travel' }, 'Compare every country')));
   })();
@@ -92,39 +134,15 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       ? `None: one costs more than your ${shortMoney(spare.budget * LARGEST_FLIP_SHARE)} limit per item` : 'No spare cash';
   }
 
-  const saveTrades = (trades) => {
-    settings = { ...loadSettings(), trades };
-    saveSettings(settings);
-    drawHeld();
+  function tradesChanged() {
+    settings = loadSettings();
+    held.draw();
+    planHeld();
+    if (!spare) return; // still loading: the flips are drawn once the money is known
     drawQuick();
     draw();
-  };
-
-  async function drawHeld() {
-    if (!settings.trades.length) { fill(heldPanel); return; }
-    const { fee } = SALE_FEES[settings.saleVenue];
-    const rows = await Promise.all(settings.trades.map(async (entry) => {
-      const series = await getHistory(entry.itemId).catch(() => []);
-      return { ...entry, item: byId.get(entry.itemId), price: latest(series, 'price')?.value ?? null };
-    }));
-    if (!isCurrent()) return;
-    const edit = (entry, field, label) => {
-      const input = h('input', { type: 'number', min: 1, step: 1, className: 'short', value: Math.round(entry[field]), 'aria-label': label });
-      input.addEventListener('change', () => {
-        if (input.value && input.reportValidity()) saveTrades(settings.trades.map((trade) => (trade.id === entry.id ? { ...trade, [field]: Number(input.value) } : trade)));
-      });
-      return input;
-    };
-    fill(heldPanel, h('section', { className: 'panel' }, h('h2', {}, 'Flips you are holding'),
-      table([
-        { label: 'Item', cell: (row) => row.item?.name ?? 'Unknown item' },
-        { label: 'What to do', cell: (row) => (row.sellDay <= today ? h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/deals?item=${row.itemId}` }, 'see where')) : `Hold until about ${date(row.sellDay)}`) },
-        { label: 'Units', num: true, cell: (row) => edit(row, 'units', `Units of ${row.item?.name} bought`) },
-        { label: 'Paid each', num: true, cell: (row) => edit(row, 'paid', `Price paid for ${row.item?.name}`) },
-        { label: 'Worth now, after fees', num: true, cell: (row) => (row.price ? h('span', { className: row.price * (1 - fee) > row.paid ? 'good' : 'bad' }, `${money(row.price * (1 - fee))} (${percent((row.price * (1 - fee)) / row.paid - 1)})`) : 'Unknown') },
-        { label: '', cell: (row) => h('button', { onclick: () => saveTrades(settings.trades.filter((trade) => trade.id !== row.id)) }, 'Remove') },
-      ], rows.sort((a, b) => a.sellDay - b.sellDay), undefined, { cards: true })));
   }
+  const bought = (trade) => { addTrade(trade); tradesChanged(); };
 
   const fresh = new Map(); // item id to its latest prices, or an error
   const quickly = new Map(); // item id to whether its dip is on now
@@ -145,6 +163,15 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     fillCheapest(cell, row);
     return cell;
   }
+  // Only dips someone can buy at a good enough price right now.
+  let dipRows = [];
+  function planDips(rows = dipRows) {
+    dipRows = rows;
+    plan.set('dips', rows.filter((row) => row.buyUnits > 0 && cheapest.get(row.itemId)?.price <= mostToPay(row)).slice(0, 2).map((row) => ({
+      when: 'wait', what: `Buy up to ${number(row.buyUnits)} ${row.item.name}, paying no more than ${money(mostToPay(row))}`,
+      why: `Below its usual price. ${row.wins} of ${row.n} past dips paid.`, profit: row.spend * row.gain, cost: row.spend, time: `${row.hold} days`, href: `#/prices?item=${row.itemId}`,
+    })));
+  }
   let checkingCheapest = false;
   async function checkCheapest(rows) {
     if (checkingCheapest) return;
@@ -155,6 +182,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       if (!isCurrent()) return;
       const shown = cheapestCells.get(itemId);
       fillCheapest(shown.cell, shown.row);
+      planDips();
     }
     checkingCheapest = false;
   }
@@ -190,14 +218,13 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         { label: 'Past dips that paid', num: true, cell: (row) => `${row.wins} of ${row.n}` },
         { label: 'Worst', num: true, cell: (row) => percent(row.worst) },
         { label: 'Sell after', num: true, cell: (row) => `${row.hold} days` },
-        { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {
-          id: `${row.itemId}-${Date.now()}`, itemId: row.itemId, units: Math.max(1, row.buyUnits), paid: row.price, sellDay: today + row.hold,
-        }]) }, 'I bought this') },
+        { label: '', cell: (row) => h('button', { onclick: () => bought({ itemId: row.itemId, units: row.buyUnits, paid: row.price, sellDay: today + row.hold }) }, 'I bought this') },
       ], rows, undefined, { cards: true })
         : h('p', {}, scanning ? 'Nothing yet. This fills in as items are checked.' : 'No good dips today. They come and go, so look again tomorrow.'),
       rows.length > 0 && h('p', { className: 'muted small' }, 'A drop can also be the start of a lasting fall, for example after a game change. If it has not recovered by the sell date, sell anyway. Quick flips and the longer flips below share the same cash.'),
       rows.length > 0 && h('p', { className: 'muted small' }, 'The gains were measured on daily averages. “Cheapest now” is a live listing: if it is over the most to pay, skip it.'));
     checkCheapest(rows);
+    planDips(rows);
   }
 
   let drawing = 0;
@@ -222,6 +249,10 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     });
     const buy = shareBudget(priced.filter((entry) => entry.price && !entry.dear), spare.budget, LARGEST_FLIP_SHARE);
     const wait = priced.filter((entry) => entry.dear);
+    plan.set('longer flips', buy.filter((row) => row.buyUnits > 0).slice(0, 1).map((row) => ({
+      when: 'wait', what: `Buy up to ${number(row.buyUnits)} ${row.item.name}`, why: `${timing(row)}. Won ${row.wins} of ${row.n} years. Priced on averages, so check it first.`,
+      profit: row.spend * row.gain, cost: row.spend, time: `${row.sellDay - today} days`, href: `#/flips?item=${row.itemId}&event=${row.eventId}`,
+    })));
     const scanning = scanner.state.status === 'running';
     let nothingToBuy = 'Nothing passes the checks today. Your money is better off in the bank or stocks.';
     if (scanning) nothingToBuy = 'Nothing yet. This fills in as items are checked.';
@@ -242,9 +273,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         { label: 'Latest daily average', num: true, cell: (row) => money(row.price) },
         ...evidence,
         { label: 'Sell around', num: true, cell: (row) => `${date(row.sellDay)} (${row.sellDay - row.buyDay} days)` },
-        { label: '', cell: (row) => h('button', { onclick: () => saveTrades([...settings.trades, {
-          id: `${row.itemId}-${Date.now()}`, itemId: row.itemId, units: Math.max(1, row.buyUnits), paid: row.price, sellDay: row.sellDay,
-        }]) }, 'I bought this') },
+        { label: '', cell: (row) => h('button', { onclick: () => bought({ itemId: row.itemId, units: row.buyUnits, paid: row.price, sellDay: row.sellDay }) }, 'I bought this') },
       ], buy, undefined, { cards: true }) : h('p', {}, nothingToBuy),
       wait.length > 0 && h('p', {}, `In season, but dearer than usual for this time of year, so not worth buying yet: ${wait.map((row) => row.item.name).join(', ')}.`),
       h('p', { className: 'muted small' }, 'Extra gain is over what the money would otherwise earn, after the sale fee. Prices are daily averages, so check Torn before buying. With this many items tested, some of these will still be luck: spread your money.'));
@@ -276,7 +305,6 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     }
   }
   const stop = scanner.subscribe(onScan);
-  drawHeld();
   onScan(scanner.state);
   scanner.start({ items, events, settings, hurdleApr: spare.hurdleApr });
 }

@@ -6,11 +6,12 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 
 ## What it does
 
-- **Today**: what to buy and sell again today, from city shops or underpriced bazaars. Then it finds flips on items that have just dipped, checks items against every event in the
+- **Today**: one ordered list of what to do next, then the detail behind it: what to buy and sell again today, from city shops or underpriced bazaars. Then it finds flips on items that have just dipped, checks items against every event in the
   background, then lists what to buy now, what is
   coming up, and when to sell the flips you are holding.
 - **Net worth**: how it has grown, where it could be at the end of 2027, and what a target would take.
-- **My items**: which of your items are unusually dear now, and which are better held.
+- **Trades**: what you bought and sold, your real profit, and how long things take to sell for you.
+- **My items**: whether your bazaar prices need changing, which of your items are unusually dear now, and which are better held.
 - **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
   the money in the bank? Test one item, or scan a whole category for ideas.
 - **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
@@ -44,7 +45,7 @@ or a custom key that includes the user selections `money`, `stocks`, `merits`, `
 The Net worth page also uses `basic`, `networth` and `personalstats`. With a Public key it still shows
 your daily history, but not today's figure or the breakdown. My items works with a Public key, or a custom
 key with `inventory` and `display`. Merits needs a Minimal key or higher, or a custom key with `honors`,
-`medals` and `merits`. Battle stats needs a Limited key, or a custom key with `basic`, `battlestats` and
+`medals`, `merits` and `personalstats`. The bazaar check needs a Limited key, or a custom key with `bazaar` and `basic`. Battle stats needs a Limited key, or a custom key with `basic`, `battlestats` and
 `personalstats`.
 
 ### Your key
@@ -106,7 +107,10 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 ## How Merits decides
 
 - Progress and the number of players holding each award come live from Torn. Some awards have no progress.
-- "Nearly there" means at least 50% done. It does not estimate how long the rest will take.
+- "Nearly there" means at least 50% done.
+- "At your pace" uses your last 60 days of the matching Torn stat. The stat must agree with the award's own
+  progress to within 3%, or no estimate is shown. Awards with no matching stat have none either.
+- Costs use average prices for what is left. An energy refill is counted as 25 points, from a player guide.
 - "Easy, say players" counts mentions in five player guides, checked on 1 January 2027. Two were only seen in
   part, and some are years old. The list is in `data/merit-guides.json`.
 - Awards from Torn's old crime system are kept apart, because they may no longer be possible.
@@ -118,9 +122,18 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
   The best is picked on older records and scored on newer ones, looking six months ahead.
 - It only knows past gains. New gyms, happy jumps, perks or time off will change the result.
 
+## How the to-do list and trades work
+
+- Jobs that need no money come first, then things that can pay back today, then ones that take days. Within each,
+  the biggest profit leads. Cash is only counted once, so later moves may say how much more they need.
+- A bazaar price is only flagged if it is over 0.5% above the competition, or 3% below what you could ask. You are
+  never told to ask more than the average.
+- Trades are logged by you and kept only in your browser. Torn can supply sales itself, but only to a Full access
+  key, which is more access than this app should have. Clearing your data removes the log.
+
 ## How travel and deals work
 
-- Trips are ranked on Torn's average prices. The listing price is live: $1 under the competition where you sell.
+- Trips are ranked on live selling prices, or Torn's average where that is lower. You list $1 under the competition.
   Up to three sellers with a small stock, at least 5% below both the average and the next seller, are ignored,
   because they should sell first. Small means under 0.1% of all units in the game, which is a guess.
 

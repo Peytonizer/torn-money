@@ -6,6 +6,7 @@ import { db } from '../data/db.js';
 import { loadInventory } from '../data/inventory.js';
 import { loadKey, loadSettings } from '../data/settings.js';
 import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
+import { bazaarPanel } from './bazaar-panel.js';
 import { venuePrompt } from './venue.js';
 
 const REUSE_MS = 15 * 60_000; // Torn only refreshes an inventory this often
@@ -35,7 +36,7 @@ export async function itemsPage(page, { items, events, client, getHistory, scann
   const output = h('div');
   page.append(h('h1', {}, 'My items'),
     h('p', { className: 'muted' }, 'What you own, and whether now is a good time to sell it. Keep whatever you plan to use.'),
-    status, venuePrompt(reload) ?? '', output);
+    venuePrompt(reload) ?? '', bazaarPanel({ items, isCurrent }), status, output);
 
   let stock;
   let findings = scanner.state;

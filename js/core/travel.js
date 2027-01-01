@@ -59,17 +59,19 @@ export function chooseDeparture({ goods, chances, minutes, delays, capacity, cas
  * Every destination, best profit per hour first.
  * stocks: YATA's {code: {update, stocks: [{id, quantity, cost}]}}
  * chances(code, good, minutes[]) forecasts stock on landing; without it, today's shelves are taken as they are
+ * prices: live selling prices by id, used instead of the average where known
  * items: Map of id to {name, type, marketPrice, limit}, already without items that cannot be priced
  */
-export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, ticketPrice, thinLoads, now, chances = () => null, delays = [0], minGain = 0 }) {
+export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, ticketPrice, thinLoads, now, prices = new Map(), chances = () => null, delays = [0], minGain = 0 }) {
   const trips = [];
   for (const country of countries) {
     const shop = stocks[country.code];
     if (!shop) continue;
     const goods = shop.stocks.flatMap(({ id, quantity, cost }) => {
       const item = items.get(id);
-      return item && item.marketPrice > 0 && cost > 0
-        ? [{ id, name: item.name, quantity, cost, limit: item.limit, price: item.marketPrice, profit: item.marketPrice * (1 - fee) - cost }] : [];
+      const price = prices.get(id) ?? item?.marketPrice;
+      return item && price > 0 && cost > 0
+        ? [{ id, name: item.name, quantity, cost, limit: item.limit, price, profit: price * (1 - fee) - cost }] : [];
     }).sort((a, b) => b.profit - a.profit);
     const minutes = 2 * country.minutes * method.time * bookTime;
     const tripCost = method.paysFare ? country.fare : ticketPrice;

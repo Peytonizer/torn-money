@@ -3,6 +3,18 @@ import { compareVenues } from '../core/deals.js';
 import { maxUnits } from '../core/liquidity.js';
 import { getBazaarListings } from './outside.js';
 
+const REUSE_MS = 10 * 60_000;
+const bazaars = new Map();
+
+/** Bazaar listings, reused for ten minutes so that several panels asking about one item cost one request. */
+async function recentBazaar(itemId) {
+  const saved = bazaars.get(itemId);
+  if (saved && Date.now() - saved.at < REUSE_MS) return saved.listings;
+  const listings = await getBazaarListings(itemId);
+  bazaars.set(itemId, { at: Date.now(), listings });
+  return listings;
+}
+
 /** Item market listings, cheapest first. Torn's copy can be an hour old. */
 async function getMarketListings(client, itemId) {
   const { itemmarket } = await client.request(`/market/${itemId}/itemmarket`);
@@ -13,13 +25,13 @@ async function getMarketListings(client, itemId) {
 export const getLowestOnMarket = async (client, itemId) => (await getMarketListings(client, itemId))[0]?.price ?? null;
 
 /** What one item would sell for in each place, against live listings. */
-export async function getVenues({ client, item, fee, bazaars = true, getBazaar = getBazaarListings }) {
-  const [listings, market] = await Promise.all([bazaars ? getBazaar(item.id) : [], getMarketListings(client, item.id)]);
+export async function getVenues({ client, item, fee, bazaars = true, notSeller = null, getBazaar = recentBazaar }) {
+  const [all, market] = await Promise.all([bazaars ? getBazaar(item.id) : [], getMarketListings(client, item.id)]);
+  const listings = all.filter((listing) => listing.seller !== notSeller); // your own stock is not competition
   const venues = compareVenues({ listings, market, marketPrice: item.marketPrice, fee, oddUnits: maxUnits(item.circulation, ODD_STOCK_SHARE) });
   return { ...venues, listed: listings.length > 0 || market.length > 0 };
 }
 
-const REUSE_MS = 10 * 60_000;
 const quotes = new Map();
 
 /**
@@ -27,7 +39,7 @@ const quotes = new Map();
  * `odd` is any oddly cheap stock that was passed over.
  * `listed` is false when nobody is selling, so the price is only Torn's average.
  */
-export async function getListPrice({ client, item, saleVenue, getBazaar = getBazaarListings, now = Date.now }) {
+export async function getListPrice({ client, item, saleVenue, getBazaar = recentBazaar, now = Date.now }) {
   const key = `${saleVenue}:${item.id}`;
   const saved = quotes.get(key);
   if (saved && now() - saved.at < REUSE_MS) return saved.quote;
@@ -40,7 +52,7 @@ export async function getListPrice({ client, item, saleVenue, getBazaar = getBaz
 }
 
 /** The cheapest place to buy one item now, or null if nobody is selling. */
-export async function getCheapest({ client, itemId, getBazaar = getBazaarListings }) {
+export async function getCheapest({ client, itemId, getBazaar = recentBazaar }) {
   const [listings, market] = await Promise.all([getBazaar(itemId), getLowestOnMarket(client, itemId)]);
   const bazaar = listings[0]?.price ?? Infinity;
   if (bazaar === Infinity && market === null) return null;
