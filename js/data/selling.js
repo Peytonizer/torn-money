@@ -1,7 +1,8 @@
-import { ODD_STOCK_SHARE, SALE_FEES } from '../config.js';
+import { BUYER_HOURS, ODD_STOCK_SHARE, SALE_FEES } from '../config.js';
 import { compareVenues } from '../core/deals.js';
+import { dependableOffer } from '../core/demand.js';
 import { maxUnits } from '../core/liquidity.js';
-import { getBazaarListings, getLowestInBazaars } from './outside.js';
+import { getBazaarListings, getLowestInBazaars, getTraders } from './outside.js';
 
 const REUSE_MS = 10 * 60_000;
 const bazaars = new Map();
@@ -13,6 +14,18 @@ async function recentBazaar(itemId) {
   const listings = await getBazaarListings(itemId);
   bazaars.set(itemId, { at: Date.now(), listings });
   return listings;
+}
+
+const buyers = new Map();
+
+/** Traders buying an item: {offer, traders}. `offer` is what they would dependably pay, or null. */
+export async function getBuyers(itemId) {
+  const saved = buyers.get(itemId);
+  if (saved && Date.now() - saved.at < REUSE_MS) return saved.found;
+  const traders = await getTraders(itemId, BUYER_HOURS);
+  const found = { traders, offer: dependableOffer(traders) };
+  buyers.set(itemId, { at: Date.now(), found });
+  return found;
 }
 
 /** Item market listings, cheapest first. Torn's copy can be an hour old. */

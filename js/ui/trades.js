@@ -72,7 +72,7 @@ export function heldTrades({ items, onchange = () => {}, showEmpty = false }) {
       rows.length ? table([
         { label: 'Item', cell: (row) => row.item?.name ?? 'Unknown item' },
         { label: 'What to do', cell: (row) => {
-          if (row.listedAt) return `Listed ${duration((seconds() - row.listedAt) / 3600)} ago`;
+          if (row.listedAt) return h('span', {}, `Listed ${duration((seconds() - row.listedAt) / 3600)} ago. `, h('a', { href: `#/deals?item=${row.itemId}` }, 'Not selling? Find a buyer'));
           if (row.sellDay > today) return `Hold until about ${date(row.sellDay)}`;
           return h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/deals?item=${row.itemId}` }, 'see where'));
         } },

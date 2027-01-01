@@ -110,6 +110,17 @@ export async function getBazaarListings(itemId, fetch = politeFetch) {
     .map(({ player_id: seller, quantity, price, last_checked: checked }) => ({ seller, quantity, price, checked }));
 }
 
+/**
+ * Players who say they buy this item and have traded in the last `hours`, best price first, from weav3r.dev:
+ * [{id, price, lastTrade}]. Prices come from their own lists, so they are offers, not promises.
+ */
+export async function getTraders(itemId, hours, fetch = politeFetch) {
+  const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}/traders?limit=${BAZAAR_PAGE}&tradedWithinHours=${hours}`, 'weav3r.dev, which supplies traders,', fetch);
+  if (!Array.isArray(body.traders)) throw new Error('weav3r.dev sent something unexpected. Try again later.');
+  return body.traders.filter((trader) => trader.price > 1).sort((a, b) => b.price - a.price)
+    .map(({ player_id: id, price, last_trade: lastTrade }) => ({ id, price, lastTrade }));
+}
+
 /** How the user flies and what they can carry, or null for each part Torn does not give. */
 export async function loadTraveller(client) {
   const [travel, inventory] = await Promise.allSettled([client.request('/user/travel'), client.request('/user/travelinventory')]);

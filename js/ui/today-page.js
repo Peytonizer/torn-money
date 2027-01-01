@@ -1,9 +1,10 @@
 import { torn } from '../api/torn.js';
-import { BANK_RULES, BAZAAR_CHECKS, DIP_CHECKS, LARGEST_FLIP_SHARE, PLAN_TRIPS, QUICK_FLIP_UNITS, SALE_FEES } from '../config.js';
+import { BANK_RULES, BAZAAR_CHECKS, DIP_CHECKS, LARGEST_FLIP_SHARE, MIN_SOLD_DAYS, PLAN_TRIPS, QUICK_FLIP_UNITS, SALE_FEES, SOLD_WINDOW } from '../config.js';
 import { dipNow } from '../core/dips.js';
 import { bestTerm } from '../core/allocate.js';
 import { relativePrice, schedule, shareBudget } from '../core/flips.js';
 import { maxUnits } from '../core/liquidity.js';
+import { soldDays } from '../core/demand.js';
 import { latest, toDay } from '../core/series.js';
 import { spareMoney, valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
@@ -51,10 +52,10 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   page.append(h('h1', {}, 'Today'), progress, venuePrompt(reload) ?? '', plan.element, held.element,
     resalePanel({ items, isCurrent, onbought: () => tradesChanged(), onresult: (deals) => plan.set('resale', deals.map((deal) => ({
       when: 'today', what: `Buy ${number(deal.units)} ${deal.item.name} from ${deal.offers.length === 1 ? 'a bazaar' : `${deal.offers.length} bazaars`}, then list at ${money(deal.price)}`,
-      why: speed(deal.item.id, 'Be quick. The links are in the section below.'), profit: deal.profit, cost: deal.cost, time: 'Minutes, then the wait to sell', href: `#/deals?item=${deal.item.id}`,
+      why: speed(deal.item.id, `Be quick. If it will not sell, traders pay about ${money(deal.offer)} each.`), profit: deal.profit, cost: deal.cost, time: 'Minutes, then the wait to sell', href: `#/deals?item=${deal.item.id}`,
     }))) }),
     shopPanel({ items, catalogue, isCurrent, onbought: () => tradesChanged(), onresult: (rows) => plan.set('city shops', rows.filter((row) => row.profit > 0).slice(0, 1).map((row) => ({
-      when: 'today', what: `Buy ${number(row.units)} ${row.item.name} at ${row.shop}`, why: speed(row.item.id, ''), profit: row.profit, cost: row.units * row.cost, time: 'Minutes, then the wait to sell', href: '#/deals',
+      when: 'today', what: `Buy ${number(row.units)} ${row.item.name} at ${row.shop}`, why: speed(row.item.id, 'If it will not sell, traders would still cover the cost.'), profit: row.profit, cost: row.units * row.cost, time: 'Minutes, then the wait to sell', href: '#/deals',
     }))) }),
     quickPanel, nowPanel, tripPanel, soonPanel, moneyPanel);
 
@@ -198,7 +199,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       if (quickly.has(dip.itemId)) continue;
       const series = await getHistory(dip.itemId).catch(() => null);
       if (!isCurrent()) return;
-      const live = series && dipNow({ series, drop: dip.drop, today });
+      const live = series && soldDays(series, SOLD_WINDOW) >= MIN_SOLD_DAYS && dipNow({ series, drop: dip.drop, today });
       quickly.set(dip.itemId, live && { ...live, units: Math.min(QUICK_FLIP_UNITS, maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap)) });
     }
     drawingQuick = false;
@@ -221,7 +222,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
         { label: '', cell: (row) => h('button', { onclick: () => bought({ itemId: row.itemId, units: row.buyUnits, paid: row.price, sellDay: today + row.hold }) }, 'I bought this') },
       ], rows, undefined, { cards: true })
         : h('p', {}, scanning ? 'Nothing yet. This fills in as items are checked.' : 'No good dips today. They come and go, so look again tomorrow.'),
-      rows.length > 0 && h('p', { className: 'muted small' }, 'A drop can also be the start of a lasting fall, for example after a game change. If it has not recovered by the sell date, sell anyway. Quick flips and the longer flips below share the same cash.'),
+      rows.length > 0 && h('p', { className: 'muted small' }, 'A drop can also be the start of a lasting fall, for example after a game change. If it has not recovered by the sell date, sell anyway. Only shows items that sold on at least 27 of the last 30 days. Quick flips and the longer flips below share the same cash.'),
       rows.length > 0 && h('p', { className: 'muted small' }, 'The gains were measured on daily averages. “Cheapest now” is a live listing: if it is over the most to pay, skip it.'));
     checkCheapest(rows);
     planDips(rows);
@@ -244,10 +245,11 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       return {
         ...entry, item: byId.get(entry.itemId), price: last?.value ?? 0,
         units: series ? maxUnits(latest(series, 'circulation')?.value, settings.liquidityCap) : 0,
+        slow: !series || soldDays(series, SOLD_WINDOW) < MIN_SOLD_DAYS,
         relative, dear: relative && entry.usualRelative ? relative > entry.usualRelative + DEAR : false,
       };
     });
-    const buy = shareBudget(priced.filter((entry) => entry.price && !entry.dear), spare.budget, LARGEST_FLIP_SHARE);
+    const buy = shareBudget(priced.filter((entry) => entry.price && !entry.dear && !entry.slow), spare.budget, LARGEST_FLIP_SHARE);
     const wait = priced.filter((entry) => entry.dear);
     plan.set('longer flips', buy.filter((row) => row.buyUnits > 0).slice(0, 1).map((row) => ({
       when: 'wait', what: `Buy up to ${number(row.buyUnits)} ${row.item.name}`, why: `${timing(row)}. Won ${row.wins} of ${row.n} years. Priced on averages, so check it first.`,

@@ -150,6 +150,11 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - **Find bargains** gets every item's lowest bazaar price in one request, then looks closely at up to 25 that
   could leave a profit. weav3r.dev limits how much it will answer, so if it refuses, the app waits a minute
   and tries once more.
+- Torn does not publish how many of an item sell. Instead, a quick flip is only recommended if traders who list
+  prices on weav3r.dev, and traded in the last two days, would pay at least what it cost you. The app uses the
+  third best offer, as the top ones can be mistakes. Others are still shown, marked in red.
+- Flips held for days need an item that sold on at least 27 of the last 30 days. Torn leaves the price blank on
+  days when nothing sold.
 - An underpriced bazaar listing is only shown if you could buy it, and everything cheaper, then list $1 under
   the next seller for at least 2% and $100,000 profit. The listing price never goes above Torn's average or the
   cheapest item market listing. On 1 January 2027, none of 36 busy items passed at that moment,

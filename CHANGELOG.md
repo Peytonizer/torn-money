@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quick flips are only recommended if active traders would pay at least what you paid, so you have a way out. Flips held for days need an item that sold on at least 27 of the last 30 days.
+- Deals: pick any item to see how often it sells and which traders would buy it today.
 - Amount fields open the full keyboard on phones, so you can type 10b or 1.5m.
 - Bazaar bargains: one request now looks over every item, so only likely ones are checked closely. If weav3r.dev asks for a rest, the app waits a minute and tries again.
 - Bazaar prices: asks weav3r.dev for 10 sellers at a time instead of 100, which it allows four times as often.

@@ -137,6 +137,11 @@ export const DEAL_TYPES = [
 export const DEAL_BATCH = 25;
 // Oddly cheap stock up to this share of all units in the game is expected to sell before it matters. The
 // same guess as the position limit, since nobody publishes sales volume.
+// Who will buy it. Traders count if they traded lately; a flip's item should sell on nearly every day.
+// Judgements: on 1 January 2027 traders' third best offer was 98% of average for Xanax, 76% for a Silver Hoodie.
+export const BUYER_HOURS = 48;
+export const SOLD_WINDOW = 30;
+export const MIN_SOLD_DAYS = 27;
 export const ODD_STOCK_SHARE = 0.001;
 export const MIN_DEAL_PROFIT = 100_000;
 // Least profit on the money put in. On 1 January 2027, live bazaars for 36 busy items had six listings that
