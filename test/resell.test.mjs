@@ -80,6 +80,13 @@ test('a refusal from weav3r.dev is waited out and tried once more', async (t) =>
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   await flush();
   assert.equal(fetch.mock.callCount(), 1);
-  t.mock.timers.tick(30_000);
+  t.mock.timers.tick(60_000);
   assert.equal((await listings)[0].price, 9);
+});
+
+test('the last listing of a cut-off list is never bought, as its rival is unknown', () => {
+  const listings = [{ seller: 1, quantity: 10, price: 500, checked: 9 }, { seller: 2, quantity: 10, price: 600, checked: 9 }];
+  const find = (more) => bestResale({ listings, more, lowestOnMarket: null, average: 1000, fee: 0.5, bazaar: true, cash: 0, limit: 100, freshSince: 0, minRate: 0.02, minProfit: 1 });
+  assert.deepEqual([find(false).units, find(false).price], [20, 1000]);
+  assert.deepEqual([find(true).units, find(true).price], [10, 599]);
 });

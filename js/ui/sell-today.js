@@ -3,7 +3,7 @@ import { DEAL_BATCH, DEAL_FRESH_SECONDS, DEAL_TYPES, MIN_DEAL_PROFIT, MIN_DEAL_R
 import { dealCandidates, dealTargets } from '../core/deals.js';
 import { maxUnits } from '../core/liquidity.js';
 import { bestResale, shopFlips } from '../core/resell.js';
-import { getBazaarListings, getLowestInBazaars } from '../data/outside.js';
+import { BAZAAR_PAGE, getBazaarListings, getLowestInBazaars } from '../data/outside.js';
 import { getListPrice, getLowestOnMarket } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
 import { addTrade } from './trades.js';
@@ -126,8 +126,9 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
       found = found.filter((deal) => !names.has(deal.item.id));
       for (const [i, item] of batch.entries()) {
         status.textContent = `Checking ${item.name} (${i + 1} of ${batch.length})…`;
+        const listings = await getBazaarListings(item.id);
         const search = {
-          listings: await getBazaarListings(item.id), average: item.marketPrice, fee, bazaar, cash: settings.cash,
+          listings, more: listings.length >= BAZAAR_PAGE, average: item.marketPrice, fee, bazaar, cash: settings.cash,
           limit: limit(item),
           freshSince: Date.now() / 1000 - DEAL_FRESH_SECONDS, minRate: MIN_DEAL_RATE, minProfit: MIN_DEAL_PROFIT,
         };

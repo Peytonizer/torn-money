@@ -7,9 +7,10 @@
  *
  * listings: [{seller, quantity, price, checked}]. One not seen since `freshSince` may be gone, so it is
  * never bought, but it still counts as competition.
+ * more: whether dearer listings were left out. The last one is then never bought, as its rival is unknown.
  * bazaar: whether the user can sell in a bazaar, with no fee. Otherwise only the item market is used.
  */
-export function bestResale({ listings, lowestOnMarket, average, fee, bazaar, cash, limit, freshSince, minRate, minProfit }) {
+export function bestResale({ listings, lowestOnMarket, average, fee, bazaar, cash, limit, freshSince, minRate, minProfit, more = false }) {
   const sorted = [...listings].sort((a, b) => a.price - b.price);
   const marketTop = Math.min(average, (lowestOnMarket ?? Infinity) - 1);
   let units = 0;
@@ -18,7 +19,7 @@ export function bestResale({ listings, lowestOnMarket, average, fee, bazaar, cas
   for (const [i, listing] of sorted.entries()) {
     units += listing.quantity;
     cost += listing.quantity * listing.price;
-    if (listing.checked < freshSince || units > limit || (cash && cost > cash)) break;
+    if (listing.checked < freshSince || units > limit || (cash && cost > cash) || (more && i === sorted.length - 1)) break;
     const inBazaar = Math.min(marketTop, (sorted[i + 1]?.price ?? Infinity) - 1);
     const useBazaar = bazaar && inBazaar >= marketTop * (1 - fee);
     const price = useBazaar ? inBazaar : marketTop;

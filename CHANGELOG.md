@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Bazaar bargains: one request now looks over every item, so only likely ones are checked closely. If weav3r.dev asks for a rest, the app waits 30 seconds and tries again.
+- Bazaar bargains: one request now looks over every item, so only likely ones are checked closely. If weav3r.dev asks for a rest, the app waits a minute and tries again.
+- Bazaar prices: asks weav3r.dev for 10 sellers at a time instead of 100, which it allows four times as often.
 - Travel: a Xanax panel with the cheapest country, when to leave, and the profit from selling or saving from using them.
 - Today: one ordered list of what to do next, which never counts the same cash twice.
 - Trades: log what you buy and sell, and see your real profit and how long each item takes to sell for you.

@@ -44,10 +44,12 @@ export async function getShelfHabits(fetch = (...args) => globalThis.fetch(...ar
   }
 }
 
-// weav3r.dev is free, and refused more after about 35 requests at a faster pace (1 January 2027). Every
-// panel shares this queue, so two of them loading together do not double the rate.
+// weav3r.dev allows 60 item requests a minute for up to 10 listings each, but only 15 a minute for its usual
+// 100. Source: weav3r.dev/api-docs.html, checked 1 January 2027. A registered key doubles that, but this app
+// never sends anyone else a key. Every panel shares this queue, so two loading together do not double the rate.
+export const BAZAAR_PAGE = 10;
 const BAZAAR_GAP_MS = 1000;
-const BAZAAR_REST_MS = 30_000; // how long to stop for when it refuses. A judgement: it does not say
+const BAZAAR_REST_MS = 60_000; // its count is per minute, so a refusal clears within one
 let bazaarTurn = Promise.resolve();
 let bazaarAnswered = false;
 async function politeFetch(url, options) {
@@ -98,9 +100,9 @@ export function getLowestInBazaars(fetch = politeFetch, now = Date.now) {
   return prices;
 }
 
-/** The cheapest bazaar listings of one item, from weav3r.dev. */
+/** The ten cheapest bazaar listings of one item, from weav3r.dev. */
 export async function getBazaarListings(itemId, fetch = politeFetch) {
-  const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}`, 'weav3r.dev, which supplies bazaar listings,', fetch);
+  const body = await getJson(`https://weav3r.dev/api/marketplace/${itemId}?limit=${BAZAAR_PAGE}`, 'weav3r.dev, which supplies bazaar listings,', fetch);
   if (!Array.isArray(body.listings)) throw new Error('weav3r.dev sent something unexpected. Try again later.');
   return body.listings
     .sort((a, b) => a.price - b.price)
