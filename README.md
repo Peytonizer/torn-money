@@ -23,7 +23,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 - **Merits**: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
 - **Battle stats**: where your own stats could be by the end of the year, and when you might reach a target.
 - **Travel**: what each flight could earn, the chance of stock when you land, when to leave, and what to list
-  the goods at.
+  the goods at. Xanax has its own panel, with the cheapest country and the best time to leave.
 - **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
 
 It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.

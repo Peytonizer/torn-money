@@ -1,6 +1,7 @@
 import { FLY_METHODS, SALE_FEES } from '../config.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { fill, h, money, number, passedOver, percent, select, shortMoney, table } from './dom.js';
+import { xanaxPanel } from './xanax-panel.js';
 import { venueSelect, venueTip } from './venue.js';
 import { departure, describeBag, hours, liveTrips, refreshTraveller } from './trips.js';
 
@@ -13,16 +14,18 @@ const ORDERS = {
 export async function travelPage(page, { items, reload, isCurrent }) {
   let drawing = 0;
   let order = 'hour';
+  const xanax = xanaxPanel({ items, isCurrent });
   const controls = h('div');
   const output = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Loading foreign stock…'));
   page.append(h('h1', {}, 'Travel'), h('p', { className: 'muted' }, 'What each flight could earn, and when to leave so there is stock when you land.'),
-    h('section', { className: 'panel' }, controls), output);
+    h('section', { className: 'panel' }, controls), xanax.element, output);
 
   function change(changes) {
     const settings = loadSettings();
     saveSettings({ ...settings, travel: { ...settings.travel, ...changes } });
     drawControls();
     draw();
+    xanax.draw();
   }
 
   function drawControls() {
@@ -43,7 +46,7 @@ export async function travelPage(page, { items, reload, isCurrent }) {
         autoFill && travel.edited && h('button', { onclick: async () => {
           change({ edited: false });
           await refreshTraveller();
-          if (isCurrent()) { drawControls(); draw(); }
+          if (isCurrent()) { drawControls(); draw(); xanax.draw(); }
         } }, 'Use Torn’s values')),
       h('label', { className: 'check' }, book, 'I have read “Mailing Yourself Abroad” (25% faster for 31 days)'),
       h('p', { className: 'muted small' }, 'Check the carry limit against Torn’s travel page. It should include your suitcase, faction, job and book.'));
@@ -133,5 +136,6 @@ export async function travelPage(page, { items, reload, isCurrent }) {
   await refreshTraveller();
   if (!isCurrent()) return;
   drawControls();
+  xanax.draw();
   await draw();
 }

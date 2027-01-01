@@ -96,3 +96,25 @@ export function planTrips({ stocks, items, countries, method, bookTime, capacity
   }
   return trips.sort((a, b) => b.perHour - a.perHour);
 }
+
+/**
+ * Trips planned for one item alone, with what it costs on each shelf. Best profit per hour first, then
+ * countries with nothing to plan, such as a sold out shelf with no forecast.
+ * buyPrice: the cheapest it can be bought for in Torn, or null. `saved` is what flying saves someone who
+ * uses the items instead of selling them.
+ */
+export function itemRuns({ trips, stocks, countries, itemId, fee, buyPrice }) {
+  const runs = countries.flatMap((country) => {
+    const shelf = stocks[country.code]?.stocks.find((entry) => entry.id === itemId);
+    const trip = trips.find((entry) => entry.country === country.name);
+    if (!shelf || !trip) return [];
+    const good = trip.bag[0] ?? null;
+    return [{
+      trip, cost: shelf.cost, stock: shelf.quantity, units: good?.units ?? 0,
+      saved: good && buyPrice !== null ? trip.profit + good.units * (buyPrice - good.price * (1 - fee)) : null,
+    }];
+  });
+  const cheapest = Math.min(...runs.map((run) => run.cost));
+  return runs.map((run) => ({ ...run, cheapest: run.cost === cheapest }))
+    .sort((a, b) => Number(b.units > 0) - Number(a.units > 0) || b.trip.perHour - a.trip.perHour);
+}

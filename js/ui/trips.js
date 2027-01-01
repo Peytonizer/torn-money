@@ -17,7 +17,8 @@ export async function refreshTraveller() {
   saveSettings({ ...latest, travel: { ...latest.travel, method, capacity: found.capacity ?? Math.max(latest.travel.capacity, FLY_METHODS[method].capacity) } });
 }
 
-export async function currentTrips(items, prices) {
+/** With `only`, trips buy that one item and nothing else. */
+export async function currentTrips(items, prices, only = null) {
   const settings = loadSettings();
   const { travel, saleVenue, liquidityCap, cash } = settings;
   const method = FLY_METHODS[travel.method];
@@ -30,7 +31,7 @@ export async function currentTrips(items, prices) {
       const shelf = fresh ? readShelf(habits.items[code]?.[good.id], good.quantity, now) : null;
       return shelf && stockChances(shelf, minutes, SHELF_SPREAD);
     },
-    items: new Map(items.filter((item) => !UNEVEN_TYPES.includes(item.type))
+    items: new Map(items.filter((item) => !UNEVEN_TYPES.includes(item.type) && (only === null || item.id === only))
       .map((item) => [item.id, { ...item, limit: maxUnits(item.circulation, liquidityCap) }])),
     countries: COUNTRIES, method,
     bookTime: travel.book ? TRAVEL_BOOK_TIME : 1,

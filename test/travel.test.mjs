@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { COUNTRIES, FLY_METHODS } from '../js/config.js';
 import { compareVenues, findRival, dealTargets, openingValue } from '../js/core/deals.js';
-import { planTrips } from '../js/core/travel.js';
+import { itemRuns, planTrips } from '../js/core/travel.js';
 import { getBazaarListings, loadTraveller } from '../js/data/outside.js';
 
 const item = (name, marketPrice, limit = 1000) => ({ name, marketPrice, limit });
@@ -105,4 +105,19 @@ test('one oddly cheap seller does not set the price', () => {
   const falling = [600, 610, 620, 630, 980].map((price) => ({ price, quantity: 1 }));
   assert.equal(findRival(falling, 1000, 10).rival.price, 600, 'four sellers agreeing is the market');
   assert.equal(findRival([], 1000, 10).rival, null);
+});
+
+test('runs for one item show every shelf, with savings for using it yourself', () => {
+  const countries = [{ code: 'a', name: 'A', minutes: 30, fare: 100 }, { code: 'b', name: 'B', minutes: 60, fare: 100 }, { code: 'c', name: 'C', minutes: 60, fare: 100 }];
+  const stocks = {
+    a: { update: 0, stocks: [{ id: 1, quantity: 50, cost: 700 }, { id: 2, quantity: 50, cost: 1 }] },
+    b: { update: 0, stocks: [{ id: 1, quantity: 0, cost: 600 }] }, c: { update: 0, stocks: [{ id: 2, quantity: 9, cost: 1 }] },
+  };
+  const trips = planTrips({
+    stocks, countries, items: new Map([[1, { name: 'Xanax', marketPrice: 1000, limit: 99 }]]), prices: new Map([[1, 900]]),
+    method: { time: 1, paysFare: true }, bookTime: 1, capacity: 10, cash: Infinity, fee: 0, ticketPrice: 0, thinLoads: 1, now: 0,
+  });
+  const runs = itemRuns({ trips, stocks, countries, itemId: 1, fee: 0, buyPrice: 950 });
+  assert.deepEqual(runs.map((run) => [run.trip.country, run.cost, run.units, run.cheapest, run.saved]), [['A', 700, 10, false, 2400], ['B', 600, 0, true, null]]);
+  assert.equal(runs[0].trip.profit, 1900);
 });

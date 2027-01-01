@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Travel: a Xanax panel with the cheapest country, when to leave, and the profit from selling or saving from using them.
 - Today: one ordered list of what to do next, which never counts the same cash twice.
 - Trades: log what you buy and sell, and see your real profit and how long each item takes to sell for you.
 - My items: a check of your own bazaar prices, with what to change each one to. Needs a Limited key.
