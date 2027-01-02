@@ -131,7 +131,7 @@ export async function netWorthPage(page, { items, catalogue, isCurrent }) {
         ].filter(Boolean)),
         h('h3', {}, 'What this assumes'),
         h('ul', { className: 'plan' },
-          h('li', {}, 'Each time a deposit ends, you put everything into the best mix of bank and stock blocks, as on the ', h('a', { href: '#/stocks' }, 'Stocks page'), '.'),
+          h('li', {}, 'Each time a deposit ends, you put everything into the best mix of bank and stock blocks, as on the ', h('a', { href: '#/progress/stocks' }, 'Stocks page'), '.'),
           h('li', {}, 'Bank rates, payouts, item prices and share prices stay as they are today. Nobody can predict those.'),
           plan.shareValue > 0 && h('li', {}, `Share prices are a big unknown: you would hold about ${shortMoney(plan.shareValue)} of them, so a 10% move in their prices changes the result by ${shortMoney(plan.shareValue / 10)}.`),
           settings.rig?.cost && h('li', {}, 'You stay in your oil rig and spend your job points on every deposit.'),

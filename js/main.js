@@ -1,27 +1,36 @@
 import { torn } from './api/torn.js';
 import { applyCalendar } from './core/events.js';
+import { TABS, parseRoute } from './core/routes.js';
 import { db } from './data/db.js';
 import { createHistory } from './data/history.js';
 import { createCatalogue } from './data/items.js';
 import { createScanner } from './data/scanner.js';
 import { loadKey } from './data/settings.js';
-import { h } from './ui/dom.js';
+import { h, itemPicker } from './ui/dom.js';
 import { battleStatsPage } from './ui/battlestats-page.js';
-import { dealsPage } from './ui/deals-page.js';
-import { flipsPage } from './ui/flips-page.js';
+import { bazaarPanel } from './ui/bazaar-panel.js';
+import { buyPage } from './ui/buy-page.js';
+import { itemPage } from './ui/item-page.js';
 import { itemsPage } from './ui/items-page.js';
 import { meritsPage } from './ui/merits-page.js';
 import { museumPage } from './ui/museum-page.js';
 import { netWorthPage } from './ui/networth-page.js';
-import { pricesPage } from './ui/prices-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
 import { tradesPage } from './ui/trades-page.js';
 import { travelPage } from './ui/travel-page.js';
 
-const ROUTES = { today: todayPage, networth: netWorthPage, items: itemsPage, trades: tradesPage, flips: flipsPage, travel: travelPage, deals: dealsPage, prices: pricesPage, stocks: stocksPage, museum: museumPage, merits: meritsPage, battlestats: battleStatsPage, settings: settingsPage };
+const bazaarPage = (page, context) => page.append(h('h1', {}, 'My bazaar'), h('p', { className: 'muted' }, 'Whether your prices need changing.'), bazaarPanel(context));
+const PAGES = {
+  today: todayPage, buy: buyPage, item: itemPage,
+  sell: { items: itemsPage, bazaar: bazaarPage, trades: tradesPage },
+  travel: { flights: travelPage, xanax: travelPage, museum: museumPage },
+  progress: { networth: netWorthPage, stocks: stocksPage, merits: meritsPage, battlestats: battleStatsPage },
+};
 const page = document.getElementById('page');
+const views = document.getElementById('views');
+const search = document.getElementById('search');
 const catalogue = createCatalogue({ client: torn, db });
 const getHistory = createHistory({ client: torn, db });
 // The scan judges yearly patterns, so month-old prices do. The Today page refreshes what it shows.
@@ -39,17 +48,35 @@ async function loadEvents() {
   }
 }
 
+/** The buttons that switch between the parts of a tab. */
+function drawViews(tab, view) {
+  views.replaceChildren(...Object.entries(TABS[tab]?.views ?? {}).map(([name, label]) => h('a', { href: `#/${tab}/${name}`, 'aria-current': name === view ? 'page' : null }, label)));
+  views.hidden = !views.childElementCount;
+}
+
+function drawSearch(items) {
+  if (search.childElementCount) return;
+  const field = itemPicker(items, (item) => {
+    location.hash = `#/item/${item.id}`;
+    field.querySelector('input').value = '';
+    field.querySelector('input').blur();
+  }, null, 'Find an item');
+  field.querySelector('input').placeholder = 'Find an item';
+  search.append(field);
+}
+
 async function render() {
   const mine = ++visit;
   const isCurrent = () => mine === visit;
-  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  const name = Object.hasOwn(ROUTES, path) ? path : 'today';
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === `#/${name}`) link.setAttribute('aria-current', 'page');
+  const { tab, view, params, path } = parseRoute(location.hash);
+  if (location.hash && location.hash !== path) history.replaceState(null, '', path); // an old address
+  for (const link of document.querySelectorAll('.site-header a[href]')) {
+    if (link.hash === `#/${tab}` && !link.matches('.brand')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  drawViews(tab, view);
   page.replaceChildren();
-  if (name === 'settings') { settingsPage(page); return; }
+  if (tab === 'settings') { settingsPage(page); return; }
   if (!torn.hasKey()) {
     page.append(h('h1', {}, 'Find trades that beat the bank'),
       h('p', {}, 'Torn Money tests seasonal trades against years of real Torn prices. It runs in your browser with your own Public API key, and it never does anything in the game.'),
@@ -60,10 +87,12 @@ async function render() {
   try {
     // Items first: if the key is bad, this stops before the calendar sends it again.
     const items = await catalogue.getItems();
+    drawSearch(items);
     const events = await loadEvents();
     if (!isCurrent()) return;
     page.replaceChildren();
-    ROUTES[name](page, { items, events, getHistory, catalogue, scanner, client: torn, isCurrent, reload: render, params: new URLSearchParams(query) });
+    const open = typeof PAGES[tab] === 'function' ? PAGES[tab] : PAGES[tab][view];
+    open(page, { items, events, getHistory, catalogue, scanner, client: torn, isCurrent, reload: render, view, id: view, params });
   } catch (error) {
     if (!isCurrent()) return;
     page.replaceChildren(h('h1', {}, 'Could not load Torn data'), h('p', { className: 'bad' }, error.message),
@@ -79,8 +108,10 @@ function comeBack() {
   if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
   const stale = hiddenAt !== null && Date.now() - hiddenAt > STALE_MS;
   hiddenAt = null;
-  const onToday = /^(#\/?)?(today)?$/.test(location.hash.replace(/^#\//, ''));
-  if (onToday && (stale || scanner.state.status === 'failed')) render();
+  const { tab, view, params } = parseRoute(location.hash);
+  // The pages that show the background check. Not a flip test, which would lose its results.
+  const live = tab === 'today' || (tab === 'buy' && ['dips', 'seasonal'].includes(view) && !params.size);
+  if (live && (stale || scanner.state.status === 'failed')) render();
 }
 document.addEventListener('visibilitychange', comeBack);
 window.addEventListener('online', comeBack);

@@ -6,25 +6,32 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 
 ## What it does
 
-- **Today**: one ordered list of what to do next, then the detail behind it: what to buy and sell again today, from city shops or underpriced bazaars. Then it finds flips on items that have just dipped, checks items against every event in the
-  background, then lists what to buy now, what is
-  coming up, and when to sell the flips you are holding.
-- **Net worth**: how it has grown, where it could be at the end of 2027, and what a target would take.
-- **Trades**: what you bought and sold, your real profit, and how long things take to sell for you.
-- **My items**: whether your bazaar prices need changing, which of your items are unusually dear now, and which are better held.
-- **Seasonal flips**: would buying an item around an event, and selling later, have beaten leaving
-  the money in the bank? Test one item, or scan a whole category for ideas.
-- **Prices**: up to 15 years of daily prices and circulation for any tradeable item, with events
-  marked.
-- **Stocks and bank**: the split between stock blocks and the bank that earns the most in a year,
-  whether another bank merit or the TCI block is worth it, and whether to sell a block for a better one.
-- **Museum**: whether plushie, flower and artefact sets are worth more as points than they cost, what
-  they cost at current listings, and whether stocking up for Museum Day has paid off.
-- **Merits**: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
-- **Battle stats**: where your own stats could be by the end of the year, and when you might reach a target.
-- **Travel**: what each flight could earn, the chance of stock when you land, when to leave, and what to list
-  the goods at. Xanax has its own panel, with the cheapest country and the best time to leave.
-- **Deals**: where to sell an item for the most, bazaar listings cheap enough to resell, and whether boxes and packs are worth opening.
+- **Today**: one short, ordered list of what to do next, and what you are holding to sell.
+- **Buy**
+  - *Bargains*: bazaar listings cheap enough to buy and sell again today.
+  - *Shops*: things city shops sell for less than players pay.
+  - *Dips*: items that have just dropped, and have usually recovered within two weeks.
+  - *Seasonal*: what to buy around an event and sell later, checked against every event in the background. You can
+    also test any item, or scan a whole category, to see if it would have beaten leaving the money in the bank.
+  - *Boxes*: whether boxes and packs are worth opening.
+- **Sell**
+  - *My items*: which of your items are unusually dear now, and which are better held.
+  - *My bazaar*: whether your prices need changing.
+  - *Trades*: what you bought and sold, your real profit, and how long things take to sell for you.
+- **Travel**
+  - *Flights*: what each flight could earn, the chance of stock when you land, when to leave, and what to list the
+    goods at.
+  - *Xanax*: the cheapest country and the best time to leave.
+  - *Museum sets*: whether plushie, flower and artefact sets are worth more as points than they cost, and whether
+    stocking up for Museum Day has paid off.
+- **Progress**
+  - *Net worth*: how it has grown, where it could be at the end of 2027, and what a target would take.
+  - *Stocks and bank*: the split between stock blocks and the bank that earns the most in a year, whether another
+    bank merit or the TCI block is worth it, and whether to sell a block for a better one.
+  - *Merits*: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
+  - *Battle stats*: where your own stats could be by the end of the year, and when you might reach a target.
+- **Any item**: tap its name, or use the search box, to see where to sell it, who buys it, how often it sells, and up
+  to 15 years of daily prices with events marked.
 
 It only reads: Torn's official API, plus two player-run sites listed below. It never buys, sells, travels or does anything else in the game.
 
@@ -38,7 +45,7 @@ It only reads: Torn's official API, plus two player-run sites listed below. It n
 On a phone, add the site to your home screen first, then add your key there and choose to remember it:
 the home screen app keeps its own key and data, separate from the browser.
 
-The Seasonal flips page has its own "Return to beat" setting. Today works its own out.
+The seasonal flip test uses the "Return to beat" in Settings. Today, Dips and Seasonal work their own out.
 
 A Public key is enough. To load your cash, bank merits and shares automatically, use a Limited key,
 or a custom key that includes the user selections `money`, `stocks`, `merits`, `job` and `jobpoints`.
@@ -83,7 +90,7 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
   and deposits stop at $2b, or $3b for employees of a 10-star oil rig.
 - Payouts with no market price, such as energy, count for nothing until you enter your own value.
 - By default the bank is filled first and shares are bought with what is left. You can turn that off on the
-  Stocks page.
+  Stocks and bank page.
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.
@@ -162,7 +169,7 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - City shop profits use live shop prices and stock. The limit of 100 shop items a day comes from a 2021 player
   article and has not been checked in the game.
 - Bazaar sales have no fee, according to players. On 31 December 2026, 38 common items out of 38 paid more
-  in a bazaar than on the item market after its 5% fee. The Deals page checks any item live.
+  in a bazaar than on the item market after its 5% fee. Each item's page checks this live.
 - Box values are averages from Torn's published odds. Weapon and armour caches are left out, because
   their contents sell on individual bonuses.
 

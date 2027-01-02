@@ -1,6 +1,6 @@
 import { itemRecords, saleProfit, undoSale } from '../core/trades.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { amountInput, date, fill, h, itemPicker, money, number, table } from './dom.js';
+import { amountInput, date, fill, h, itemLink, itemPicker, money, number, table } from './dom.js';
 import { addTrade, duration, heldTrades } from './trades.js';
 
 export function tradesPage(page, { items }) {
@@ -33,7 +33,7 @@ export function tradesPage(page, { items }) {
       h('section', { className: 'panel' }, h('h2', {}, 'What has worked'),
         h('p', {}, 'Real profit so far: ', tone(total), ` from ${number(sales.length)} sale${sales.length === 1 ? '' : 's'}.`),
         table([
-          { label: 'Item', cell: name },
+          { label: 'Item', cell: (row) => itemLink(byId.get(row.itemId)) },
           { label: 'Sales', num: true, cell: (row) => number(row.n) },
           { label: 'Units', num: true, cell: (row) => number(row.units) },
           { label: 'Profit', num: true, cell: (row) => tone(row.profit) },
@@ -42,7 +42,7 @@ export function tradesPage(page, { items }) {
         h('p', { className: 'muted small' }, 'Time runs from “I listed it” to when you logged the sale. A few sales are only a hint.')),
       h('section', { className: 'panel' }, h('h2', {}, 'Sales'),
         table([
-          { label: 'Item', cell: name },
+          { label: 'Item', cell: (row) => itemLink(byId.get(row.itemId)) },
           { label: 'Sold', cell: (row) => date(Math.floor(row.soldAt / 86400)) },
           { label: 'Units', num: true, cell: (row) => number(row.units) },
           { label: 'Paid each', num: true, cell: (row) => money(row.paid) },

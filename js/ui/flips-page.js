@@ -117,7 +117,7 @@ export function flipsPage(page, { items, events, getHistory, params, isCurrent }
         { label: 'After fees', num: true, cell: (entry) => percent(entry.netReturn) },
         { label: 'Against the bank', num: true, cell: (entry) => h('span', { className: entry.excess > 0 ? 'good' : 'bad' }, percent(entry.excess)) },
       ], result.perYear),
-      h('p', {}, h('a', { href: `#/prices?item=${item.id}&event=${event.id}` }, `Full price history for ${item.name}`))));
+      h('p', {}, h('a', { href: `#/item/${item.id}?event=${event.id}` }, `Full price history for ${item.name}`))));
   }
 
   function drawList() {
@@ -206,7 +206,8 @@ export function flipsPage(page, { items, events, getHistory, params, isCurrent }
   }
 
   page.append(
-    h('h1', {}, 'Seasonal flips'),
+    h('p', {}, h('a', { href: '#/buy/seasonal' }, '← Back to seasonal flips')),
+    h('h1', {}, 'Test a seasonal flip'),
     h('p', { className: 'muted' }, `Would buying around an event and selling later have beaten the bank? Tested on the last ${settings.lookbackYears} years, selling via ${SALE_FEES[settings.saleVenue].label.toLowerCase()}, against a ${Math.round(settings.hurdleApr * 1000) / 10}% yearly return. `,
       h('a', { href: '#/settings' }, 'Change these')),
     h('section', { className: 'panel' },

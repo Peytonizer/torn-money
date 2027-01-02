@@ -8,7 +8,7 @@ import { BAZAAR_PAGE, getBazaarListings, getLowestInBazaars } from '../data/outs
 import { getBuyers, getListPrice, getLowestOnMarket } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
 import { addTrade } from './trades.js';
-import { fill, h, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
+import { fill, h, how, itemLink, itemPicker, money, number, percent, shortMoney, table } from './dom.js';
 
 // Items checked and found wanting: id to {at, price}. They are skipped until their lowest price changes.
 const passed = new Map();
@@ -23,7 +23,7 @@ const wayOutNote = '“Traders would pay” is the third best price among player
 /** Items a city shop sells for less than players pay. */
 export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, onbought = () => {} }) {
   const body = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Checking the city shops…'));
-  const panel = h('section', { className: 'panel' }, h('h2', {}, 'Buy in a city shop, sell to players'), body);
+  const panel = h('section', { className: 'panel' }, body);
   const { saleVenue, cash } = loadSettings();
   const { fee } = SALE_FEES[saleVenue];
 
@@ -44,7 +44,7 @@ export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, on
             ? [h('strong', {}, 'Best today: '), `buy ${number(rows[0].units)} ${rows[0].item.name} at ${rows[0].shop}, for about ${shortMoney(gain(rows[0]))} profit.`]
             : 'None of these is safe to buy today: they make no profit at live prices, or could be hard to sell.'),
           table([
-            { label: 'Item', cell: (row) => row.item.name },
+            { label: 'Item', cell: (row) => itemLink(row.item) },
             { label: 'Shop', cell: (row) => row.shop },
             { label: 'Shop price', num: true, cell: (row) => money(row.cost) },
             { label: saleVenue === 'bazaar' ? 'List in your bazaar at' : 'List on the item market at', num: true, cell: (row) => (quotes.has(row.item.id) ? money(quotes.get(row.item.id).price) : waiting) },
@@ -59,7 +59,7 @@ export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, on
             } }, 'I bought these') },
           ], rows, undefined, { cards: true }),
           problem && h('p', { className: 'warn' }, `Live prices stopped loading. ${problem}`)],
-        h('p', { className: 'muted small' }, `Players report a limit of ${SHOP_DAY_LIMIT} shop items a day across all shops, so pick one row rather than adding them up. Shop stock runs out and refills. ${wayOutNote}`));
+        how('shops', `Players report a limit of ${SHOP_DAY_LIMIT} shop items a day across all shops, so pick one row rather than adding them up. Shop stock runs out and refills. ${wayOutNote}`));
     }
     if (!isCurrent()) return;
     draw();
@@ -82,17 +82,23 @@ export function shopPanel({ items, catalogue, isCurrent, onresult = () => {}, on
   return panel;
 }
 
+let bargains = { at: 0, deals: [] };
+// Others are looking too, so a search is soon out of date.
+const lastBargains = () => (Date.now() - bargains.at < PASS_MS ? bargains.deals : []);
+const safe = (deal) => canGetOut(deal.offer, each(deal));
+const each = (deal) => deal.cost / deal.units;
+/** Bargains worth buying from the last search, for Today. */
+export const recentBargains = () => lastBargains().filter(safe);
+
 /** Searches bazaars for stock that can be bought and listed again at once for more. */
-export function resalePanel({ items, isCurrent, picker = false, onresult = () => {}, onbought = () => {} }) {
+export function resalePanel({ items, isCurrent }) {
   const settings = loadSettings();
   const bazaar = settings.saleVenue === 'bazaar';
   const fee = settings.saleVenue === 'anonymous' ? SALE_FEES.anonymous.fee : SALE_FEES.market.fee;
   const targets = dealTargets(items, DEAL_TYPES, settings.cash);
   const limit = (item) => Math.min(QUICK_FLIP_UNITS, maxUnits(item.circulation, settings.liquidityCap));
   let busy = false;
-  let found = [];
-  const each = (deal) => deal.cost / deal.units;
-  const safe = (deal) => canGetOut(deal.offer, each(deal));
+  let found = lastBargains();
   const status = h('p', { className: 'status', role: 'status' });
   const results = h('div');
   const button = h('button', { className: 'primary', onclick: () => run(shortlist) }, 'Find bargains');
@@ -109,9 +115,9 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
   }
 
   function draw() {
-    onresult(found.filter(safe));
+    bargains.deals = found;
     fill(results, found.length > 0 && table([
-      { label: 'Item', cell: (deal) => deal.item.name },
+      { label: 'Item', cell: (deal) => itemLink(deal.item) },
       { label: 'Buy all of these', cell: (deal) => h('div', {}, deal.offers.map((offer) => h('div', {}, h('a', { href: `https://www.torn.com/bazaar.php?userId=${Number(offer.seller)}`, target: '_blank', rel: 'noopener noreferrer' }, `${number(offer.quantity)} at ${money(offer.price)}`)))) },
       { label: 'Cost', num: true, cell: (deal) => shortMoney(deal.cost) },
       { label: 'Then list at', num: true, cell: (deal) => `${money(deal.price)}, ${deal.venue === 'bazaar' ? 'your bazaar' : 'item market'}` },
@@ -122,7 +128,6 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
         addTrade({ itemId: deal.item.id, units: deal.units, paid: Math.round(deal.cost / deal.units), listPrice: deal.price, listed: true });
         found = found.filter((other) => other !== deal);
         draw();
-        onbought();
       } }, 'Bought and listed') },
     ], found.sort((a, b) => Number(safe(b)) - Number(safe(a)) || b.profit - a.profit), undefined, { cards: true }));
   }
@@ -148,7 +153,10 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
         // Torn is only asked about the item market when bazaars alone suggest a deal.
         const deal = bestResale({ ...search, lowestOnMarket: null })
           && bestResale({ ...search, lowestOnMarket: await getLowestOnMarket(torn, item.id) });
-        if (deal) found.push({ item, ...deal, offer: (await getBuyers(item.id)).offer });
+        if (deal) {
+          found.push({ item, ...deal, offer: (await getBuyers(item.id)).offer });
+          bargains.at = Date.now();
+        }
         else if (lowest) passed.set(item.id, { at: Date.now(), price: lowest.get(item.id) });
         if (!isCurrent()) return;
         draw();
@@ -167,9 +175,11 @@ export function resalePanel({ items, isCurrent, picker = false, onresult = () =>
     busy = false;
   }
 
-  return h('section', { className: 'panel' }, h('h2', {}, 'Underpriced in bazaars now'),
+  draw();
+  return h('section', { className: 'panel' },
     h('p', {}, `Buy these, then list them straight away as the cheapest seller. Only shows at least ${MIN_DEAL_RATE * 100}% and ${shortMoney(MIN_DEAL_PROFIT)} profit${settings.cash ? `, using up to ${shortMoney(settings.cash)}` : ''}.`),
-    h('div', { className: 'controls' }, button, picker && itemPicker(items, (item) => run(async () => ({ batch: [item], lowest: null, left: 0 })))),
+    h('div', { className: 'controls' }, button, itemPicker(items, (item) => run(async () => ({ batch: [item], lowest: null, left: 0 })), null, 'Or check one item')),
     status, results,
-    h('p', { className: 'muted small' }, 'Buy every listing shown, because one left behind would undercut you. The price to list at is $1 under the next cheapest seller, and never above Torn’s average. Torn does not publish how fast items sell, so start small. ', wayOutNote, ' Listings come from ', h('a', { href: 'https://weav3r.dev', rel: 'noopener' }, 'weav3r.dev'), '; item market prices can be an hour old.'));
+    h('p', { className: 'muted small' }, 'Buy every listing shown, because one left behind would undercut you. Start small.'),
+    how('bargains', 'The price to list at is $1 under the next cheapest seller, and never above Torn’s average. Torn does not publish how fast items sell. ', wayOutNote, ' Listings come from ', h('a', { href: 'https://weav3r.dev', rel: 'noopener' }, 'weav3r.dev'), '; item market prices can be an hour old.'));
 }

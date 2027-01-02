@@ -1,14 +1,14 @@
 import { torn } from '../api/torn.js';
 import { BAZAAR_CHECKS } from '../config.js';
 import { checkBazaar } from '../data/bazaar.js';
-import { fill, h, money, number, passedOver, percent, table } from './dom.js';
+import { fill, h, itemLink, money, number, passedOver, percent, table } from './dom.js';
 
 const VERDICTS = { undercut: 'Undercut', cheap: 'Could ask more', fine: 'Good', alone: 'Nobody else is selling' };
 
 /** The user's own bazaar listings, with any that should change first. */
 export function bazaarPanel({ items, isCurrent }) {
   const body = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Loading your bazaar…'));
-  const element = h('section', { className: 'panel' }, h('h2', {}, 'Your bazaar'), body);
+  const element = h('section', { className: 'panel' }, body);
   let facts;
   function draw(rows, problem) {
     const order = Object.keys(VERDICTS);
@@ -19,7 +19,7 @@ export function bazaarPanel({ items, isCurrent }) {
       busy && h('p', { className: 'muted', role: 'status' }, `Checking prices: ${rows.length} of ${facts.total}.`),
       !busy && rows.length > 0 && h('p', {}, change ? `${number(change)} of ${number(rows.length)} could do with a new price.` : 'Your prices all look good.'),
       rows.length > 0 && table([
-        { label: 'Item', cell: (row) => row.item.name },
+        { label: 'Item', cell: (row) => itemLink(row.item) },
         { label: 'Listed', num: true, cell: (row) => `${number(row.quantity)} at ${money(row.price)}` },
         { label: 'Verdict', cell: (row) => h('span', { className: { undercut: 'bad', cheap: 'warn' }[row.verdict] ?? 'good' }, VERDICTS[row.verdict]) },
         { label: 'Change to', num: true, cell: (row) => (row.suggested === row.price ? 'Leave it' : h('div', {}, h('strong', {}, money(row.suggested)), ` (${percent(row.suggested / row.price - 1)})`, row.odd.length > 0 && h('div', { className: 'muted small' }, passedOver(row.odd)))) },

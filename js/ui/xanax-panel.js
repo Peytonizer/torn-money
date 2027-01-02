@@ -4,14 +4,14 @@ import { itemRuns } from '../core/travel.js';
 import { getForeignStocks } from '../data/outside.js';
 import { getCheapest, getListPrice } from '../data/selling.js';
 import { loadSettings } from '../data/settings.js';
-import { fill, h, money, number, passedOver, shortMoney, table } from './dom.js';
+import { fill, h, how, money, number, passedOver, shortMoney, table } from './dom.js';
 import { currentTrips, departure, hours } from './trips.js';
 
 /** Every country that sells Xanax: what it costs, when to leave, and what a trip for it alone makes. */
 export function xanaxPanel({ items, isCurrent }) {
   const xanax = items.find((item) => item.name === 'Xanax');
   const body = h('div', {}, h('p', { className: 'muted', role: 'status' }, 'Checking Xanax…'));
-  const element = h('section', { className: 'panel' }, h('h2', {}, 'Xanax runs'), body);
+  const element = h('section', { className: 'panel' }, body);
   let drawing = 0;
 
   async function draw() {
@@ -44,13 +44,13 @@ export function xanaxPanel({ items, isCurrent }) {
             { label: 'On the shelf', num: true, cell: (run) => `${run.stock ? number(run.stock) : 'Sold out'}, ${number(run.trip.ageMinutes)} min ago` },
             { label: 'Leave', num: true, cell: (run) => h('span', { className: departure(run.trip).tone }, departure(run.trip).short) },
             { label: 'Chance of stock on landing', num: true, cell: (run) => departure(run.trip).odds ?? 'Unknown' },
-            { label: 'Bring back', num: true, cell: (run) => (run.units ? `${number(run.units)}, for ${shortMoney(run.trip.cost)}` : '–') },
-            { label: 'Round trip', num: true, cell: (run) => hours(run.trip.minutes) },
+            { label: 'Bring back', num: true, extra: true, cell: (run) => (run.units ? `${number(run.units)}, for ${shortMoney(run.trip.cost)}` : '–') },
+            { label: 'Round trip', num: true, extra: true, cell: (run) => hours(run.trip.minutes) },
             { label: 'Profit if you sell', num: true, cell: (run) => (run.units ? signed(run.trip.profit) : '–') },
             { label: 'Likely profit per hour', num: true, cell: (run) => (run.units ? signed(run.trip.perHour) : '–') },
             { label: 'Saved if you use them', num: true, cell: (run) => (run.saved === null ? '–' : signed(run.saved)) },
           ], runs, undefined, { cards: true })],
-        h('p', { className: 'muted small' }, `For a trip that buys only Xanax${cash > 0 ? `, with your ${shortMoney(cash)} cash` : ''}. Profit and savings are after fares, if the stock is there. Profit per hour also allows for the chance it is not, and for any wait. “Saved” compares with buying the same number at the cheapest price in Torn, so it is too low if that seller only has a few.`));
+        how('xanax', `For a trip that buys only Xanax${cash > 0 ? `, with your ${shortMoney(cash)} cash` : ''}. Profit and savings are after fares, if the stock is there. Profit per hour also allows for the chance it is not, and for any wait. “Saved” compares with buying the same number at the cheapest price in Torn, so it is too low if that seller only has a few.`));
     } catch (error) {
       if (isCurrent() && mine === drawing) fill(body, h('p', { className: 'bad' }, error.message));
     }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Five tabs instead of 13 links: Today, Buy, Sell, Travel and Progress. Old addresses still work.
+- Every item has its own page, from its name or the new search box: where to sell it, who buys it, how often it sells and its price history. This replaces the Prices page and the selling part of Deals.
+- Today is now just the list of what to do next and what you are holding. The tables behind it moved to Buy and Travel.
+- Explanations fold away under “How this works”, and long cards on phones show the main figures first.
 - Quick flips are only recommended if active traders would pay at least what you paid, so you have a way out. Flips held for days need an item that sold on at least 27 of the last 30 days.
 - Deals: pick any item to see how often it sells and which traders would buy it today.
 - Amount fields open the full keyboard on phones, so you can type 10b or 1.5m.

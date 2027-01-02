@@ -2,7 +2,7 @@ import { SALE_FEES } from '../config.js';
 import { itemRecords, recordSale } from '../core/trades.js';
 import { toDay } from '../core/series.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { amountInput, date, fill, h, money, number, percent, table } from './dom.js';
+import { amountInput, date, fill, h, itemLink, money, number, percent, table } from './dom.js';
 
 const seconds = () => Math.floor(Date.now() / 1000);
 let made = 0;
@@ -28,8 +28,8 @@ export function pastSpeed(itemId) {
   return record?.timed ? `Yours took about ${duration(record.hours)} to sell (${record.timed} sale${record.timed === 1 ? '' : 's'}).` : null;
 }
 
-/** The held trades, with everything needed to log a sale. Call draw() after changing them elsewhere. */
-export function heldTrades({ items, onchange = () => {}, showEmpty = false }) {
+/** The held trades, with everything needed to log a sale, or just a summary if `compact`. Call draw() after changing them elsewhere. */
+export function heldTrades({ items, onchange = () => {}, showEmpty = false, compact = false }) {
   const element = h('div');
   const byId = new Map(items.map((item) => [item.id, item]));
   const today = toDay(Date.now() / 1000);
@@ -68,20 +68,31 @@ export function heldTrades({ items, onchange = () => {}, showEmpty = false }) {
       return box;
     };
     const worth = (row) => row.item?.marketPrice * (1 - fee);
+    const gain = (row) => h('span', { className: worth(row) > row.paid ? 'good' : 'bad' }, `${money(worth(row))} (${percent(worth(row) / row.paid - 1)})`);
+    const toDo = (row) => {
+      if (row.listedAt) return h('span', {}, `Listed ${duration((seconds() - row.listedAt) / 3600)} ago. `, h('a', { href: `#/item/${row.itemId}` }, 'Not selling? Find a buyer'));
+      if (row.sellDay > today) return `Hold until about ${date(row.sellDay)}`;
+      return h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/item/${row.itemId}` }, 'see where'));
+    };
+    rows.sort((a, b) => (a.sellDay ?? 0) - (b.sellDay ?? 0));
+    if (compact) {
+      fill(element, h('section', { className: 'panel' }, h('h2', {}, 'What you are holding to sell'),
+        h('ul', { className: 'moves' }, rows.map((row) => h('li', {}, itemLink(row.item, `${number(row.units)} ${row.item?.name}`),
+          h('div', { className: 'facts-line' }, row.item?.marketPrice ? h('span', {}, 'Worth ', gain(row), ' each at the average') : 'Worth unknown'),
+          h('div', { className: 'small' }, toDo(row))))),
+        h('p', {}, h('a', { href: '#/sell/trades' }, 'Log a sale or make changes'))));
+      return;
+    }
     fill(element, h('section', { className: 'panel' }, h('h2', {}, 'What you are holding to sell'),
       rows.length ? table([
-        { label: 'Item', cell: (row) => row.item?.name ?? 'Unknown item' },
-        { label: 'What to do', cell: (row) => {
-          if (row.listedAt) return h('span', {}, `Listed ${duration((seconds() - row.listedAt) / 3600)} ago. `, h('a', { href: `#/deals?item=${row.itemId}` }, 'Not selling? Find a buyer'));
-          if (row.sellDay > today) return `Hold until about ${date(row.sellDay)}`;
-          return h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/deals?item=${row.itemId}` }, 'see where'));
-        } },
+        { label: 'Item', cell: (row) => itemLink(row.item) },
+        { label: 'What to do', cell: toDo },
         { label: 'Units', num: true, cell: (row) => input(row, 'units', `Units of ${row.item?.name} bought`) },
         { label: 'Paid each', num: true, cell: (row) => input(row, 'paid', `Price paid for ${row.item?.name}`) },
-        { label: 'Worth at the average, after fees', num: true, cell: (row) => (row.item?.marketPrice ? h('span', { className: worth(row) > row.paid ? 'good' : 'bad' }, `${money(worth(row))} (${percent(worth(row) / row.paid - 1)})`) : 'Unknown') },
+        { label: 'Worth at the average, after fees', num: true, cell: (row) => (row.item?.marketPrice ? gain(row) : 'Unknown') },
         { label: 'Log it', cell: (row) => h('div', {}, !row.listedAt && h('button', { type: 'button', onclick: () => edit(row.id, { listedAt: seconds() }) }, 'I listed it'), soldForm(row)) },
         { label: '', cell: (row) => h('button', { type: 'button', 'aria-label': `Remove ${row.item?.name}`, onclick: () => save({ trades: loadSettings().trades.filter((trade) => trade.id !== row.id) }) }, 'Remove') },
-      ], rows.sort((a, b) => (a.sellDay ?? 0) - (b.sellDay ?? 0)), undefined, { cards: true }) : h('p', { className: 'muted' }, 'Nothing yet. Use “I bought this” on a flip, or add one below.'),
+      ], rows, undefined, { cards: true }) : h('p', { className: 'muted' }, 'Nothing yet. Use “I bought this” on a flip, or add one below.'),
       rows.length > 0 && h('p', { className: 'muted small' }, 'Tap “I listed it” when you put it on sale, and log sales soon after they happen: that is how the app learns what sells quickly for you.')));
   }
   draw();

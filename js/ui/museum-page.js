@@ -147,7 +147,7 @@ export async function museumPage(page, { items, events, catalogue, getHistory, c
       h('h2', {}, set.name),
       h('details', {}, h('summary', {}, `What is in it (${set.members.length} item${set.members.length === 1 ? '' : 's'})`),
         table([
-          { label: 'Item', cell: ({ item }) => h('a', { href: `#/prices?item=${item.id}&event=museum` }, item.name) },
+          { label: 'Item', cell: ({ item }) => h('a', { href: `#/item/${item.id}?event=museum` }, item.name) },
           { label: 'Needed', num: true, cell: (member) => String(member.quantity) },
           { label: 'Market value each', num: true, cell: ({ item }) => (item.marketPrice ? money(item.marketPrice) : 'Unknown') },
         ], set.members)),

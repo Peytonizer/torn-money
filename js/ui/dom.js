@@ -45,26 +45,57 @@ const dateFormat = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'sh
 export const date = (day) => dateFormat.format(day * 86400000);
 
 export function table(columns, rows, rowProps = () => ({}), { cards = false } = {}) {
+  // `extra` columns wait behind a button on phones, where twelve lines a row is too much to scan.
+  if (columns.some((column) => column.extra)) {
+    columns = [...columns, { label: '', toggle: true, cell: () => {
+      const button = h('button', { type: 'button', className: 'link', 'aria-expanded': 'false', onclick: () => {
+        const open = button.closest('tr').classList.toggle('all');
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? 'Less' : 'More';
+      } }, 'More');
+      return button;
+    } }];
+  }
+  const kind = ({ num, extra, toggle }) => [num && 'num', extra && 'extra', toggle && 'toggle'].filter(Boolean).join(' ');
   // With cards, each row becomes a labelled block on narrow screens. Browsers stop treating a
   // restyled table as a table, so the roles are spelt out for screen readers.
   const role = (name) => (cards ? { role: name } : {});
   return h('div', { className: 'table-wrap' }, h('table', cards ? { className: 'cards', role: 'table' } : {},
-    h('thead', role('rowgroup'), h('tr', role('row'), columns.map(({ label, num }) => h('th', { scope: 'col', className: num ? 'num' : '', ...role('columnheader') }, label)))),
+    h('thead', role('rowgroup'), h('tr', role('row'), columns.map((column) => h('th', { scope: 'col', className: kind(column), ...role('columnheader') }, column.label)))),
     h('tbody', role('rowgroup'), rows.map((row) => h('tr', { ...role('row'), ...rowProps(row) },
-      columns.map(({ label, cell, num }) => h('td', { className: num ? 'num' : '', 'data-label': label, ...role('cell') }, cell(row))))))));
+      columns.map((column) => h('td', { className: kind(column), 'data-label': column.label, ...role('cell') }, column.cell(row))))))));
 }
+
+/** An item's name, linked to its own page. */
+export const itemLink = (item, name = item?.name ?? 'Unknown item') => (item ? h('a', { href: `#/item/${item.id}` }, name) : name);
+
+const unfolded = new Set();
+/** Fine print that stays folded until wanted. Panels redraw as prices arrive, so it remembers if it was open. */
+export function folded(key, title, ...children) {
+  const element = h('details', { className: 'how', open: unfolded.has(key) }, h('summary', {}, title), ...children);
+  element.addEventListener('toggle', () => { if (element.open) unfolded.add(key); else unfolded.delete(key); });
+  return element;
+}
+export const how = (key, ...text) => folded(key, 'How this works', h('p', { className: 'muted small' }, ...text));
 
 let listCount = 0;
 /** Text input with item-name suggestions. onpick gets the item once the text matches one exactly. */
-export function itemPicker(items, onpick, initial) {
+export function itemPicker(items, onpick, initial, label = 'Item') {
   const id = `items-${++listCount}`;
   const byName = new Map(items.map((item) => [item.name.toLowerCase(), item]));
   const input = h('input', { type: 'text', value: initial?.name ?? '', autocomplete: 'off', placeholder: 'Start typing a name', list: id });
-  input.addEventListener('change', () => {
+  let early = false;
+  const pick = () => {
     const item = byName.get(input.value.trim().toLowerCase());
     if (item) onpick(item);
+    return Boolean(item);
+  };
+  // Choosing a suggestion should act at once, but browsers hold `change` back until the field loses focus.
+  input.addEventListener('input', (event) => {
+    early = (!event.inputType || event.inputType === 'insertReplacementText') && pick();
   });
-  return h('label', { className: 'field' }, 'Item', input,
+  input.addEventListener('change', () => { if (!early) pick(); early = false; });
+  return h('label', { className: 'field' }, label, input,
     h('datalist', { id }, items.map((item) => h('option', { value: item.name }))));
 }
 

@@ -5,8 +5,7 @@ import { toDay } from '../core/series.js';
 import { db } from '../data/db.js';
 import { loadInventory } from '../data/inventory.js';
 import { loadKey, loadSettings } from '../data/settings.js';
-import { date, fill, h, money, number, percent, shortMoney, table } from './dom.js';
-import { bazaarPanel } from './bazaar-panel.js';
+import { date, fill, h, itemLink, money, number, percent, shortMoney, table } from './dom.js';
 import { venuePrompt } from './venue.js';
 
 const REUSE_MS = 15 * 60_000; // Torn only refreshes an inventory this often
@@ -36,7 +35,7 @@ export async function itemsPage(page, { items, events, client, getHistory, scann
   const output = h('div');
   page.append(h('h1', {}, 'My items'),
     h('p', { className: 'muted' }, 'What you own, and whether now is a good time to sell it. Keep whatever you plan to use.'),
-    venuePrompt(reload) ?? '', bazaarPanel({ items, isCurrent }), status, output);
+    venuePrompt(reload) ?? '', status, output);
 
   let stock;
   let findings = scanner.state;
@@ -46,7 +45,7 @@ export async function itemsPage(page, { items, events, client, getHistory, scann
       if (recent.stock.failed.length) recent.at = 0; // ask again next time
     }
     ({ stock } = recent);
-    // The checks only start on Today, so opened first, this page reads what the last ones saved.
+    // The checks only start on Today or Buy, so opened first, this page reads what the last ones saved.
     if (findings.status === 'idle') findings = { records: [], dips: [], ...await db.get('cache', 'scan') };
   } catch (error) {
     recent = null;
@@ -79,14 +78,14 @@ export async function itemsPage(page, { items, events, client, getHistory, scann
     const found = checking.filter((row) => row.judged?.verdict === verdict);
     return h('section', { className: 'panel' }, h('h2', {}, title),
       found.length ? table([
-        { label: 'Item', cell: (row) => h('a', { href: `#/prices?item=${row.item.id}` }, row.item.name) },
+        { label: 'Item', cell: (row) => itemLink(row.item) },
         { label: 'You have', num: true, cell: units },
         { label: 'Worth, after fees', num: true, cell: (row) => shortMoney(row.worth) },
         { label: 'Price now', num: true, cell: (row) => money(row.judged.price ?? row.item.marketPrice) },
         { label: 'Against usual', num: true, cell: (row) => (row.judged.change === undefined ? 'Not checked' : percent(row.judged.change)) },
         ...(verdict === 'sell' ? [{ label: 'Sell for at least', num: true, cell: (row) => (row.judged.floor ? money(row.judged.floor) : 'Your choice') }] : []),
         { label: 'Why', cell: (row) => explain(row) },
-        ...(verdict === 'hold' ? [] : [{ label: '', cell: (row) => h('a', { className: 'button', href: `#/deals?item=${row.item.id}` }, 'Where to sell') }]),
+        ...(verdict === 'hold' ? [] : [{ label: '', cell: (row) => h('a', { className: 'button', href: `#/item/${row.item.id}` }, 'Where to sell') }]),
       ], found, undefined, { cards: true }) : h('p', { className: 'muted' }, empty));
   }
 
@@ -104,11 +103,11 @@ export async function itemsPage(page, { items, events, client, getHistory, scann
           h('p', { className: 'muted small' }, `Only your ${ITEM_CHECKS} most valuable kinds of item are checked. These are the rest, plus weapons and armour, which average prices cannot judge.`),
           h('details', {}, h('summary', {}, `Show ${number(rest.length)} more`),
             table([
-              { label: 'Item', cell: (row) => row.item.name },
+              { label: 'Item', cell: (row) => itemLink(row.item) },
               { label: 'You have', num: true, cell: units },
               { label: 'Worth, after fees', num: true, cell: (row) => (UNEVEN_TYPES.includes(row.item.type) ? 'Varies' : row.item.marketPrice ? shortMoney(row.worth) : 'Unknown') },
             ], rest))),
-        h('p', { className: 'muted small' }, 'Prices are daily averages, so check Torn before listing. Selling a lot at once can push the price down. Plushies, flowers and artefacts can be worth more as a set: see ', h('a', { href: '#/museum' }, 'Museum'), '. Items already in your bazaar or on the item market are not included.'),
+        h('p', { className: 'muted small' }, 'Prices are daily averages, so check Torn before listing. Selling a lot at once can push the price down. Plushies, flowers and artefacts can be worth more as a set: see ', h('a', { href: '#/travel/museum' }, 'Museum'), '. Items already in your bazaar or on the item market are not included.'),
       ]);
   }
 
