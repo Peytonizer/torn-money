@@ -60,8 +60,14 @@ export function createCatalogue({ client, db, now = () => Math.floor(Date.now() 
       const { pointsmarket } = await cached(context, 'points', '/market/pointsmarket', HOUR_SECONDS);
       return pointsmarket.length ? Math.min(...pointsmarket.map((listing) => listing.cost)) : null;
     },
+    async getMerits() {
+      return (await cached(context, 'merits', '/torn/merits')).merits;
+    },
+    async getEducation() {
+      return (await cached(context, 'education', '/torn/education')).education;
+    },
     async getBankMeritId() {
-      const { merits } = await cached(context, 'merits', '/torn/merits');
+      const merits = await this.getMerits();
       return merits.find((merit) => /bank interest/i.test(`${merit.name} ${merit.description}`))?.id ?? null;
     },
   };

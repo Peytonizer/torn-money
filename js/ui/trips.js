@@ -17,10 +17,11 @@ export async function refreshTraveller() {
   saveSettings({ ...latest, travel: { ...latest.travel, method, capacity: found.capacity ?? Math.max(latest.travel.capacity, FLY_METHODS[method].capacity) } });
 }
 
-/** With `only`, trips buy that one item and nothing else. */
-export async function currentTrips(items, prices, only = null) {
+/** With `only`, trips buy that one item and nothing else. `travel` tries a different way of flying. */
+export async function currentTrips(items, prices, only = null, { travel: changes = {}, freeTicket = false } = {}) {
   const settings = loadSettings();
-  const { travel, saleVenue, liquidityCap, cash } = settings;
+  const { saleVenue, liquidityCap, cash } = settings;
+  const travel = { ...settings.travel, ...changes };
   const method = FLY_METHODS[travel.method];
   const now = Date.now() / 1000;
   const [stocks, habits] = await Promise.all([getForeignStocks(), getShelfHabits()]);
@@ -39,7 +40,7 @@ export async function currentTrips(items, prices, only = null) {
     cash: cash > 0 ? cash : Infinity,
     fee: SALE_FEES[saleVenue].fee,
     shopMargin: SHOP_MARGIN,
-    ticketPrice: method.ticket ? items.find((item) => item.name === method.ticket)?.marketPrice ?? 0 : 0,
+    ticketPrice: method.ticket && !freeTicket ? items.find((item) => item.name === method.ticket)?.marketPrice ?? 0 : 0,
     thinLoads: THIN_STOCK_LOADS,
     now,
   });

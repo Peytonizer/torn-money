@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Bargains and Today: things on sale for less than a city shop pays, so you can sell them on at once.
+- Travel: an Upgrades page on what suitcases, books, faster flights and travel jobs would earn you.
+- Progress: a Spend merits page. Set the merits you want to keep, and it shows how far bank interest can go.
+- Progress: an Education page on which course to take next, and every step to get there.
 - Selling advice now counts what city shops pay. Items like Bearer Bonds are sent to the Pawn Shop, not your bazaar.
 - Stocks and bank: how to make your next deposit, including how long for and whether to buy TCI just while you make it.
 - Net worth: what each part of your money is earning a day, and how much cash it ties up. Trades can be marked as bought abroad.

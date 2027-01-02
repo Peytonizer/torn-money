@@ -53,6 +53,10 @@ export const DEFAULT_SETTINGS = {
   extraPerDay: 0, // the user's own figure for profit outside the bank and stocks
   payoutValues: {}, // stock id to the user's own dollar value for one payout
   battleTarget: 0, // total battle stats the user is aiming for
+  flyHours: 2, // hours a day in the air, for judging travel upgrades. A starting point for the user to change
+  suitcase: null, // which suitcase the user has, once they have said
+  meritGoals: {}, // merit upgrade id to the level the user wants, where that is not the level they have
+  courseGoal: 'money', // what they want from education
   hiddenAwards: [], // awards the user is not chasing, as 'honor:12' or 'medal:3'
 };
 
@@ -91,6 +95,25 @@ export const COMPANIES_SHOWN = 10; // most hiring companies to list
 // Sell to a shop unless listing would leave over this much more. A shop pays at once, and where nobody has a
 // use for an item, such as Bearer Bonds, no player has a reason to pay more than the shop. A judgement.
 export const SHOP_MARGIN = 0.01;
+
+// Buying under a city shop's price to sell straight to it. The money is certain, so the bar is low: enough to be
+// worth a few taps. Judgements.
+export const FLOOR_RULES = { near: 0.01, minProfit: 25_000, checks: { page: 12, today: 3 } };
+
+// What raises travel capacity or speed. Source: torntravel.com/handbook (capacity, upgrades-items and
+// companies-factions), with suitcases also on wiki.torn.com, checked 2027-01-02. Only the largest suitcase counts.
+export const SUITCASES = { none: ['None', 0], small: ['Small', 1, 'Small Suitcase'], medium: ['Medium', 2, 'Medium Suitcase'], large: ['Large', 3, 'Large Suitcase'] };
+export const TRAVEL_BOOK_ITEMS = 10; // "Smuggling For Beginners", for 31 days
+export const CRUISE_ITEMS = 5; // a 10-star Cruise Line, counting its 3-star perk
+
+// Course times. Education Length merits take 2% each (tornlife.com, from the wiki) and a WSU block 10%
+// (tornstats.com guide 45). A public copy of Torn's course page shows 40% off in all, so they add up. Checked 2027-01-02.
+export const EDUCATION_RULES = { meritStep: 0.02, wsu: 0.1 };
+export const COURSES_SHOWN = 8;
+
+// A merit reset costs 500 points the first time and 250 more each time after, up to 5,000. Source:
+// wiki.torn.com/wiki/Merit, checked 2027-01-02. The book High School For Adults gives a free one.
+export const MERIT_RESET = { first: 500, most: 5000 };
 
 // When to change one of your bazaar prices: this far above the competition, or this far under what you
 // could ask. Judgements: busy items sit within 0.5% of each other.

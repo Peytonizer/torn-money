@@ -176,7 +176,7 @@ export function resalePanel({ items, isCurrent }) {
   }
 
   draw();
-  return h('section', { className: 'panel' },
+  return h('section', { className: 'panel' }, h('h2', {}, 'Sell on to players'),
     h('p', {}, `Buy these, then list them straight away as the cheapest seller. Only shows at least ${MIN_DEAL_RATE * 100}% and ${shortMoney(MIN_DEAL_PROFIT)} profit${settings.cash ? `, using up to ${shortMoney(settings.cash)}` : ''}.`),
     h('div', { className: 'controls' }, button, itemPicker(items, (item) => run(async () => ({ batch: [item], lowest: null, left: 0 })), null, 'Or check one item')),
     status, results,

@@ -1,10 +1,11 @@
 import { torn } from '../api/torn.js';
-import { BAZAAR_CHECKS, PLAN_TRIPS, SALE_FEES, SHOP_MARGIN } from '../config.js';
+import { BAZAAR_CHECKS, FLOOR_RULES, PLAN_TRIPS, SALE_FEES, SHOP_MARGIN } from '../config.js';
 import { bestSale } from '../core/deals.js';
 import { toDay } from '../core/series.js';
 import { checkBazaar } from '../data/bazaar.js';
 import { loadSettings } from '../data/settings.js';
 import { flipFinder, loadSpare } from './flip-finder.js';
+import { floorPanel } from './floor-panel.js';
 import { planPanel } from './plan-panel.js';
 import { recentBargains, shopPanel } from './sell-today.js';
 import { heldTrades, pastSpeed } from './trades.js';
@@ -41,6 +42,11 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   shopPanel({ items, catalogue, isCurrent, onresult: (rows) => plan.set('city shops', rows.filter((row) => row.profit > 0).slice(0, 1).map((row) => ({
     when: 'today', what: `Buy ${number(row.units)} ${row.item.name} at ${row.shop}`, why: speed(row.item.id, 'If it will not sell, traders would still cover the cost.'),
     profit: row.profit, cost: row.units * row.cost, time: 'minutes, then the wait to sell', href: '#/buy/shops',
+  }))) });
+
+  floorPanel({ items, isCurrent, most: FLOOR_RULES.checks.today, onresult: (rows) => plan.set('shop floors', rows.slice(0, 1).map((row) => ({
+    when: 'today', what: `Buy ${number(row.units)} ${row.item.name}, then sell to the ${row.offer.shop}`, why: 'The shop pays more than these sellers ask, so there is no wait. Be quick.',
+    profit: row.profit, cost: row.cost, time: 'minutes', href: '#/buy/bargains',
   }))) });
 
   page.append(h('h1', {}, 'Today'), cashLine, venuePrompt(reload) ?? '', plan.element,

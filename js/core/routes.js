@@ -4,8 +4,8 @@ export const TABS = {
   today: { label: 'Today' },
   buy: { label: 'Buy', views: { bargains: 'Bargains', shops: 'Shops', dips: 'Dips', seasonal: 'Seasonal', boxes: 'Boxes' } },
   sell: { label: 'Sell', views: { items: 'My items', bazaar: 'My bazaar', trades: 'Trades' } },
-  travel: { label: 'Travel', views: { flights: 'Flights', xanax: 'Xanax', museum: 'Museum sets' } },
-  progress: { label: 'Progress', views: { networth: 'Net worth', stocks: 'Stocks and bank', rentals: 'Rentals', points: 'Points', jobs: 'Jobs', merits: 'Merits', battlestats: 'Battle stats' } },
+  travel: { label: 'Travel', views: { flights: 'Flights', xanax: 'Xanax', museum: 'Museum sets', upgrades: 'Upgrades' } },
+  progress: { label: 'Progress', views: { networth: 'Net worth', stocks: 'Stocks and bank', rentals: 'Rentals', points: 'Points', jobs: 'Jobs', merits: 'Merits', meritspend: 'Spend merits', education: 'Education', battlestats: 'Battle stats' } },
 };
 const OTHER = ['item', 'settings'];
 

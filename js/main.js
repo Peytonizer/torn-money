@@ -11,9 +11,11 @@ import { battleStatsPage } from './ui/battlestats-page.js';
 import { bazaarPanel } from './ui/bazaar-panel.js';
 import { buyPage } from './ui/buy-page.js';
 import { jobsPage } from './ui/jobs-page.js';
+import { educationPage } from './ui/education-page.js';
 import { itemPage } from './ui/item-page.js';
 import { itemsPage } from './ui/items-page.js';
 import { meritsPage } from './ui/merits-page.js';
+import { meritSpendPage } from './ui/merit-spend-page.js';
 import { museumPage } from './ui/museum-page.js';
 import { netWorthPage } from './ui/networth-page.js';
 import { pointsPage } from './ui/points-page.js';
@@ -23,13 +25,14 @@ import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
 import { tradesPage } from './ui/trades-page.js';
 import { travelPage } from './ui/travel-page.js';
+import { upgradesPage } from './ui/upgrades-page.js';
 
 const bazaarPage = (page, context) => page.append(h('h1', {}, 'My bazaar'), h('p', { className: 'muted' }, 'Whether your prices need changing.'), bazaarPanel(context));
 const PAGES = {
   today: todayPage, buy: buyPage, item: itemPage,
   sell: { items: itemsPage, bazaar: bazaarPage, trades: tradesPage },
-  travel: { flights: travelPage, xanax: travelPage, museum: museumPage },
-  progress: { networth: netWorthPage, stocks: stocksPage, rentals: rentalsPage, points: pointsPage, jobs: jobsPage, merits: meritsPage, battlestats: battleStatsPage },
+  travel: { flights: travelPage, xanax: travelPage, museum: museumPage, upgrades: upgradesPage },
+  progress: { networth: netWorthPage, stocks: stocksPage, rentals: rentalsPage, points: pointsPage, jobs: jobsPage, merits: meritsPage, meritspend: meritSpendPage, education: educationPage, battlestats: battleStatsPage },
 };
 const page = document.getElementById('page');
 const views = document.getElementById('views');

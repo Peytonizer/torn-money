@@ -116,7 +116,7 @@ export async function meritsPage(page, { items, catalogue, client, reload, isCur
     const best = [['dated', soon], ...['fast', 'buy', 'close', 'easy'].map((name) => [name, lists[name]])].filter(([, rows]) => rows.length);
     fill(output,
       found.failed.length > 0 && h('p', { className: 'warn' }, `Some details could not be loaded: ${found.failed.join(', ')}. ${found.problems.join(' ')}`),
-      h('p', {}, h('strong', {}, `${found.merits ? number(found.merits.available) : 'Unknown'} merits to spend. `), `${number(found.awards.length - locked.length)} awards earned, ${number(locked.length)} left.`),
+      h('p', {}, h('strong', {}, `${found.merits ? number(found.merits.available) : 'Unknown'} merits to spend. `), `${number(found.awards.length - locked.length)} awards earned, ${number(locked.length)} left. `, h('a', { href: '#/progress/meritspend' }, 'Where to spend merits')),
       h('div', { className: 'controls' },
         select('Show', [['best', 'Best to do next'], ...names.map((name) => [name, `${LISTS[name].title} (${number(lists[name].length)})`])], list, (value) => { list = value; shown = PAGE; draw(); }),
         select('Category', [['all', 'All'], ...categories.map((name) => [name, titled(name)])], chosen, (value) => { chosen = value; shown = PAGE; draw(); }),

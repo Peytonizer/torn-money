@@ -1,6 +1,7 @@
 import { flipFinder, loadSpare } from './flip-finder.js';
 import { flipsPage } from './flips-page.js';
 import { boxesPanel } from './boxes-panel.js';
+import { floorPanel } from './floor-panel.js';
 import { resalePanel, shopPanel } from './sell-today.js';
 import { h, shortMoney } from './dom.js';
 
@@ -9,7 +10,7 @@ const intro = (title, text) => [h('h1', {}, title), h('p', { className: 'muted' 
 export async function buyPage(page, context) {
   const { view, params, isCurrent } = context;
   if (view === 'bargains') {
-    page.append(...intro('Bazaar bargains', 'Listings cheap enough to buy and sell again today.'), resalePanel(context));
+    page.append(...intro('Bazaar bargains', 'Listings cheap enough to buy and sell again today.'), floorPanel(context).element, resalePanel(context));
   } else if (view === 'shops') {
     page.append(...intro('City shops', 'Buy in a city shop, then sell to players for more.'), shopPanel(context));
   } else if (view === 'boxes') {

@@ -1,4 +1,5 @@
 // Buy underpriced bazaar stock and list it again straight away, as the cheapest seller.
+import { shopOffer } from './deals.js';
 
 /**
  * The best resale of one item, or null. Stock is bought cheapest first and each listing in full, because
@@ -31,6 +32,41 @@ export function bestResale({ listings, lowestOnMarket, average, fee, bazaar, cas
     }
   }
   return best;
+}
+
+/**
+ * Items worth a closer look because someone may be selling below what a city shop pays, widest gap first.
+ * lowest: Map of item id to its cheapest bazaar price. near: how close the average must be to the shop's price
+ * for the item market to be worth checking too, since its listings are only seen one item at a time.
+ */
+export function floorCandidates({ items, lowest, near }) {
+  return items.flatMap((item) => {
+    const offer = shopOffer(item);
+    if (!offer) return [];
+    const price = lowest.get(item.id) ?? Infinity;
+    const close = item.marketPrice > 0 && item.marketPrice <= offer.price * (1 + near);
+    return price < offer.price || close ? [{ item, offer, gap: offer.price / Math.min(price, item.marketPrice || Infinity) }] : [];
+  }).sort((a, b) => b.gap - a.gap);
+}
+
+/**
+ * Everything worth buying to sell straight to a shop, cheapest first, or null. The shop's price does not fall as
+ * more is sold, so each listing stands alone. One dearer than the cash left is bought in part.
+ * listings: [{price, quantity, place}]
+ */
+export function floorFlip({ listings, shopPrice, cash, minProfit }) {
+  let left = cash > 0 ? cash : Infinity;
+  const offers = [];
+  for (const listing of [...listings].sort((a, b) => a.price - b.price)) {
+    const units = Math.min(listing.quantity, Math.floor(left / listing.price));
+    if (listing.price >= shopPrice || units < 1) break;
+    offers.push({ ...listing, units });
+    left -= units * listing.price;
+  }
+  const units = offers.reduce((sum, offer) => sum + offer.units, 0);
+  const cost = offers.reduce((sum, offer) => sum + offer.units * offer.price, 0);
+  const profit = units * shopPrice - cost;
+  return units && profit >= minProfit ? { offers, units, cost, profit } : null;
 }
 
 /**

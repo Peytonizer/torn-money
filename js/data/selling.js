@@ -29,7 +29,7 @@ export async function getBuyers(itemId) {
 }
 
 /** Item market listings, cheapest first. Torn's copy can be an hour old. */
-async function getMarketListings(client, itemId) {
+export async function getMarketListings(client, itemId) {
   const { itemmarket } = await client.request(`/market/${itemId}/itemmarket`);
   return itemmarket.listings.map(({ price, amount }) => ({ price, quantity: amount })).sort((a, b) => a.price - b.price);
 }

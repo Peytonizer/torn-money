@@ -8,7 +8,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
 
 - **Today**: one short, ordered list of what to do next, and what you are holding to sell.
 - **Buy**
-  - *Bargains*: bazaar listings cheap enough to buy and sell again today.
+  - *Bargains*: listings cheap enough to buy and sell again today, including any below what a city shop pays.
   - *Shops*: things city shops sell for less than players pay.
   - *Dips*: items that have just dropped, and have usually recovered within two weeks.
   - *Seasonal*: what to buy around an event and sell later, checked against every event in the background. You can
@@ -24,6 +24,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   - *Xanax*: the cheapest country and the best time to leave.
   - *Museum sets*: whether plushie, flower and artefact sets are worth more as points than they cost, and whether
     stocking up for Museum Day has paid off.
+  - *Upgrades*: what carrying more or flying faster would earn you, and how long it takes to pay back.
 - **Progress**
   - *Net worth*: how it has grown, where it could be at the end of 2027, and what a target would take. Also what
     each of your bank, stocks, flips, trips, rentals and wage is earning.
@@ -34,6 +35,8 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   - *Points*: whether to use, hold or sell them, going by up to eight years of prices.
   - *Jobs*: what your company is worth to you a day against another one, and who is hiring.
   - *Merits*: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
+  - *Spend merits*: how far bank interest can go once you have set the merits you want to keep, and what it earns.
+  - *Education*: which course to take next for money, working stats, battle or a company, with every step to it.
   - *Battle stats*: where your own stats could be by the end of the year, and when you might reach a target.
 - **Any item**: tap its name, or use the search box, to see where to sell it, who buys it, how often it sells, and up
   to 15 years of daily prices with events marked.
@@ -118,6 +121,20 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - **Jobs**: Torn does not share wages, so you enter them. Only perks that pay cash, points or an item are priced, plus
   an oil rig's bank perks. You can enter your own value for the rest.
 
+## How upgrades, merits and courses are judged
+
+- **Selling to city shops**: a listing below a shop's price is shown if it makes at least $25,000. No limit on selling to
+  shops was found, but that is not confirmed.
+- **Travel upgrades** compare your best trip per hour with and without the upgrade, at today's shelves and average
+  prices. What each adds comes from the Torn Travel Handbook. Shares count as money tied up, not spent.
+- **Merits**: each level costs one more than the last. Only bank interest is given a value, as it is the only upgrade that
+  pays cash. You say which others you want. Reset costs come from the Torn wiki.
+- **Courses** come live from Torn. It gives no dollar value for their effects, so they are grouped by what they do and
+  listed soonest first. Working stats are ranked by how many you gain a day. Times allow for your Education Length
+  merits and a WSU block, but not a teaching job.
+
+These need a Limited key, or a custom key that also has the user selections `education`, `merits`, `stocks` and `money`.
+
 ## How the net worth estimate works
 
 - It starts from Torn's figure and adds bank interest, stock payouts and any other daily profit you enter.
@@ -149,7 +166,7 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - "Nearly there" means at least 50% done.
 - "At your pace" uses your last 60 days of the matching Torn stat. The stat must agree with the award's own
   progress to within 3%, or no estimate is shown. Awards with no matching stat have none either.
-- Costs use average prices for what is left. An energy refill is counted as 25 points, from a player guide.
+- Costs use average prices for what is left. An energy refill is counted as 30 points, from the Torn wiki.
 - "Easy, say players" counts mentions in five player guides, checked on 1 January 2027. Two were only seen in
   part, and some are years old. The list is in `data/merit-guides.json`.
 - Awards from Torn's old crime system are kept apart, because they may no longer be possible.
