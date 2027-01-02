@@ -25,10 +25,14 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   - *Museum sets*: whether plushie, flower and artefact sets are worth more as points than they cost, and whether
     stocking up for Museum Day has paid off.
 - **Progress**
-  - *Net worth*: how it has grown, where it could be at the end of 2027, and what a target would take.
+  - *Net worth*: how it has grown, where it could be at the end of 2027, and what a target would take. Also what
+    each of your bank, stocks, flips, trips, rentals and wage is earning.
   - *Stocks and bank*: the split between stock blocks and the bank that earns the most in a year, whether another
-    bank merit or the TCI block is worth it, and whether to sell a block for a better one.
+    bank merit or the TCI block is worth it, and whether to sell a block for a better one. Also how to make your next
+    deposit: how long for, and whether to buy TCI just while you make it.
   - *Rentals*: whether buying a property to rent out could beat the bank, and how much of the year it must be let.
+  - *Points*: whether to use, hold or sell them, going by up to eight years of prices.
+  - *Jobs*: what your company is worth to you a day against another one, and who is hiring.
   - *Merits*: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
   - *Battle stats*: where your own stats could be by the end of the year, and when you might reach a target.
 - **Any item**: tap its name, or use the search box, to see where to sell it, who buys it, how often it sells, and up
@@ -95,6 +99,24 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Sales are suggested from one or two stocks at most, and only when the swap earns back its costs within
   a year and is still at least 3% ahead. Perk stocks and unvalued payouts are never suggested.
 - Share price changes are not predicted.
+
+### Your next deposit
+
+- Players report that the TCI bonus needs 7 days' ownership and is fixed when you deposit, so the shares can then be sold.
+  Torn does not confirm this, so check the rate it shows before you deposit.
+- TCI cannot be sold until you have deposited, so its cost may leave you less to bank. The plan counts that, the sale
+  fee, any waiting, and what leftover money could earn elsewhere. It does not predict TCI's price, but says how far it
+  could fall before you lose out.
+
+## How earnings, points and jobs are judged
+
+- **What's making you money** uses your running deposit, today's stock payouts, rents, the wage you enter, and the last
+  90 days of your trade log. Unsold stock counts as cash tied up. Flips and trips get a yearly return only after 10
+  sales over 30 days.
+- **Points** are tested over past stretches that do not overlap, against what your money could earn today. Refills cost
+  30 points, according to the Torn wiki.
+- **Jobs**: Torn does not share wages, so you enter them. Only perks that pay cash, points or an item are priced, plus
+  an oil rig's bank perks. You can enter your own value for the rest.
 
 ## How the net worth estimate works
 

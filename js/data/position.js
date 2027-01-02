@@ -24,7 +24,7 @@ export async function loadPosition({ client, catalogue, now = () => Math.floor(D
     const bank = money.city_bank;
     // Torn's `amount` is what the deposit pays back, profit included (checked against a live response, 2026-12-31).
     position.deposit = bank?.until > now()
-      ? { principal: bank.amount - bank.profit, profit: bank.profit, payout: bank.amount, until: bank.until }
+      ? { principal: bank.amount - bank.profit, profit: bank.profit, payout: bank.amount, until: bank.until, start: bank.invested_at ?? null }
       : null;
     position.bankBusy = Boolean(position.deposit);
   });

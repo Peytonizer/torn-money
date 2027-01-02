@@ -1,6 +1,6 @@
 import { itemRecords, saleProfit, undoSale } from '../core/trades.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
-import { amountInput, date, fill, h, itemLink, itemPicker, money, number, table } from './dom.js';
+import { amountInput, date, fill, h, itemLink, itemPicker, money, number, select, table } from './dom.js';
 import { addTrade, duration, heldTrades } from './trades.js';
 
 export function tradesPage(page, { items }) {
@@ -11,16 +11,18 @@ export function tradesPage(page, { items }) {
 
   let item = null;
   let paid = null;
+  let source = 'torn';
   const units = h('input', { type: 'number', min: 1, step: 1, value: 1 });
   const problem = h('p', { className: 'status bad', role: 'status' });
   const add = h('section', { className: 'panel' }, h('h2', {}, 'Add something you bought'),
     h('div', { className: 'controls' }, itemPicker(items, (picked) => { item = picked; }),
       h('label', { className: 'field' }, 'Units', units),
       h('label', { className: 'field' }, 'Paid each', amountInput({ value: null, label: 'Paid each', placeholder: 'e.g. 600k', blank: null, onvalue: (value) => { paid = value; } })),
+      select('Bought', [['torn', 'In Torn'], ['abroad', 'Abroad']], source, (value) => { source = value; }),
       h('button', { type: 'button', className: 'primary', onclick: () => {
         if (!item || !paid || !units.value || !units.checkValidity()) { problem.textContent = 'Pick an item, then enter how many and what you paid.'; return; }
         problem.textContent = '';
-        addTrade({ itemId: item.id, units: Number(units.value), paid });
+        addTrade({ itemId: item.id, units: Number(units.value), paid, source });
         held.draw();
       } }, 'Add')), problem);
 

@@ -1,7 +1,7 @@
 import { HURDLE_TERM_DAYS, MUSEUM_DAY_BONUS } from '../config.js';
 import { dailyRate } from '../core/backtest.js';
 import { eventWindow } from '../core/events.js';
-import { latest, priceAt, toDay, yearOf } from '../core/series.js';
+import { priceAt, toDay, yearOf } from '../core/series.js';
 import { buyFromListings, museumDayTest, resolveSet, setCost, setSeries } from '../core/sets.js';
 import { POINTS } from '../data/history.js';
 import { loadSettings } from '../data/settings.js';
@@ -18,7 +18,7 @@ export async function museumPage(page, { items, events, catalogue, getHistory, c
   const museumDay = events.find((event) => event.id === 'museum');
   const hurdleDaily = dailyRate(settings.hurdleApr, HURDLE_TERM_DAYS);
   const loading = h('p', { className: 'status', role: 'status' }, 'Loading points price…');
-  page.append(h('h1', {}, 'Museum sets and points'),
+  page.append(h('h1', {}, 'Museum sets'),
     h('p', { className: 'muted' }, 'Is a set worth more as points than it costs to buy?'), loading);
 
   let pointPrice;
@@ -217,36 +217,15 @@ export async function museumPage(page, { items, events, catalogue, getHistory, c
     drawChart();
   }
 
-  const pointsPanel = h('section', { className: 'panel' }, h('h2', {}, 'Points price'), h('p', { className: 'status', role: 'status' }, 'Loading points history…'));
   page.append(
     h('section', { className: 'panel' },
       h('h2', {}, `Points cost ${money(pointPrice)} each`),
       broken.length > 0 && h('p', { className: 'bad' }, `Left out because Torn's item list does not match what was expected: ${broken.join(', ')}.`),
       list,
       h('p', { className: 'muted small' }, 'Costs use Torn\'s average market values, so check listings before buying. You need the museum unlocked, which players report takes the Bachelor of History course.')),
-    detail, pointsPanel);
+    detail, h('p', {}, h('a', { href: '#/progress/points' }, 'See the points price over time')));
   if (sets.length) {
     drawList();
     drawDetail();
-  }
-
-  try {
-    const points = await getHistory(POINTS);
-    if (!isCurrent()) return;
-    const from = today - 1826;
-    const shown = points.filter((row) => row.day >= from);
-    const bands = [];
-    for (let year = yearOf(from); year <= yearOf(today); year++) {
-      const { startDay, endDay } = eventWindow(museumDay, year);
-      bands.push({ from: startDay, to: endDay });
-    }
-    const now = latest(points, 'price');
-    const yearAgo = priceAt(points, today - 365);
-    fill(pointsPanel, h('h2', {}, 'Points price'),
-      now && yearAgo && h('p', {}, `${percent(now.value / yearAgo - 1)} over the past year, against ${percent(settings.hurdleApr)} from the bank.`),
-      lineChart({ points: shown.map((row) => ({ day: row.day, value: row.price })), bands, ticks: dateTicks(from, today), formatX: date, formatValue: shortMoney, label: 'Daily average points price', height: 260 }),
-      h('p', { className: 'muted small' }, 'Shaded: Museum Day.'));
-  } catch (error) {
-    if (isCurrent()) fill(pointsPanel, h('h2', {}, 'Points price'), h('p', { className: 'bad' }, error.message));
   }
 }

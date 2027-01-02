@@ -8,6 +8,7 @@ import { bestSwap, holdReturn, nearMiss, yearlyIncome } from '../core/swap.js';
 import { valueStocks } from '../core/spare.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
+import { depositPlan } from './deposit-plan.js';
 import { amountInput, date, fill, h, money, number, percent, select, shortMoney, table } from './dom.js';
 
 const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
@@ -124,7 +125,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
     function planLines(plan, bankRoom) {
       const planApr = bankApr(baseApr, settings.merits, ownsTci || plan.buysTci, BANK_RULES);
       const lines = [];
-      if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate.`));
+      if (plan.buysTci) lines.push(h('li', {}, h('strong', {}, 'Buy TCI: '), `${number(tci.requirement - tci.shares)} shares for ${shortMoney(plan.tciCost)}, for the better bank rate. “Making the deposit” below says when to buy it, and whether to keep it.`));
       if (plan.deposit > 0) lines.push(h('li', {}, h('strong', {}, `Bank ${shortMoney(plan.deposit)} `), `for ${longest.days} days at ${rate(planApr)} a year: ${shortMoney((plan.deposit * planApr * longest.days) / 365)} profit when it ends.`));
       for (const item of plan.purchases) {
         lines.push(h('li', {}, h('strong', {}, `Buy ${number(item.shares)} ${item.stock.acronym} `),
@@ -134,6 +135,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       return lines;
     }
 
+    const nextDeposit = (capital, start) => depositPlan({ settings, stocks, tci, terms, limit, capital, start, now });
     const held = stocks.filter((stock) => stock.frequency > 0 && blocksOwned(stock.requirement, stock.shares) > 0)
       .map((stock) => ({ ...stock, keeps: holdReturn(stock, SHARE_SALE_FEE) }))
       .sort((a, b) => (a.keeps ?? Infinity) - (b.keeps ?? Infinity));
@@ -230,12 +232,14 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
       h('section', { className: 'panel' },
         h('h2', {}, 'Best use of your cash now'),
         settings.cash ? describeBest(settings.cash, settings.bankBusy ? 0 : limit)
-          : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.')),
+          : h('p', { className: 'muted' }, 'Enter your cash above to get a plan.'),
+        settings.cash > 0 && !settings.bankBusy && nextDeposit(settings.cash, now)),
       settings.deposit ? h('section', { className: 'panel' },
         h('h2', {}, depositHeading),
         h('p', { className: 'muted' }, `Uses the ${shortMoney(settings.deposit.payout)} it pays back plus your cash, at today's prices and rates.`),
         describeBest(settings.cash + settings.deposit.payout, limit, true),
-        h('p', { className: 'muted' }, 'Follow this or the plan above for now, not both: selling now changes what is best later.')) : '',
+        h('p', { className: 'muted' }, 'Follow this or the plan above for now, not both: selling now changes what is best later.'),
+        nextDeposit(settings.cash + settings.deposit.payout, endsToday ? now : Math.min(finish?.end ?? Infinity, settings.deposit.until))) : '',
       settings.rig ? describeRig() : '',
       held.length ? h('section', { className: 'panel' },
         h('h2', {}, 'What your blocks earn, weakest first'),
@@ -263,7 +267,7 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
             ? `Level ${merit.level} costs ${merit.cost} merit${merit.cost === 1 ? '' : 's'} and adds about ${shortMoney(merit.gain)} a year on ${settings.bankBusy ? 'a full deposit' : 'the cash you entered'}, or ${shortMoney(merit.gainPerMerit)} for each merit spent. Compare that with what those merits would do elsewhere.`
             : 'Bank merits earn nothing until you have money to deposit.')
           : 'You already have all 10.'),
-        tci && !ownsTci && h('div', {},
+        tci && !ownsTci && settings.bankBusy && !settings.deposit && h('div', {},
           h('h3', {}, 'Is TCI worth it?'),
           h('p', {}, `On a full ${shortMoney(limit)} deposit it adds about ${shortMoney(tciGain)} a year for ${shortMoney(tciCost)} of shares: a ${rate(tciGain / tciCost)} return.`)),
         h('p', {}, h('button', { onclick: (event) => {

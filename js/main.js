@@ -10,11 +10,13 @@ import { h, itemPicker } from './ui/dom.js';
 import { battleStatsPage } from './ui/battlestats-page.js';
 import { bazaarPanel } from './ui/bazaar-panel.js';
 import { buyPage } from './ui/buy-page.js';
+import { jobsPage } from './ui/jobs-page.js';
 import { itemPage } from './ui/item-page.js';
 import { itemsPage } from './ui/items-page.js';
 import { meritsPage } from './ui/merits-page.js';
 import { museumPage } from './ui/museum-page.js';
 import { netWorthPage } from './ui/networth-page.js';
+import { pointsPage } from './ui/points-page.js';
 import { rentalsPage } from './ui/rentals-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
@@ -27,7 +29,7 @@ const PAGES = {
   today: todayPage, buy: buyPage, item: itemPage,
   sell: { items: itemsPage, bazaar: bazaarPage, trades: tradesPage },
   travel: { flights: travelPage, xanax: travelPage, museum: museumPage },
-  progress: { networth: netWorthPage, stocks: stocksPage, rentals: rentalsPage, merits: meritsPage, battlestats: battleStatsPage },
+  progress: { networth: netWorthPage, stocks: stocksPage, rentals: rentalsPage, points: pointsPage, jobs: jobsPage, merits: meritsPage, battlestats: battleStatsPage },
 };
 const page = document.getElementById('page');
 const views = document.getElementById('views');

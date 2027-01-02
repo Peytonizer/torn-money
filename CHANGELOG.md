@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Stocks and bank: how to make your next deposit, including how long for and whether to buy TCI just while you make it.
+- Net worth: what each part of your money is earning a day, and how much cash it ties up. Trades can be marked as bought abroad.
+- Progress: a Points page on whether to use, hold or sell them. The points price chart moved there from Museum sets.
+- Progress: a Jobs page that compares your company with another, and shows who is hiring.
+- Fixed: refills cost 30 points, not 25, so the cost of buying refill merits was too low.
 - Merits: an overview with the best three of each kind, then one list at a time. Tap an award for details.
 - Stocks and bank: the oil rig panel now says plainly how much sooner job points can end your deposit.
 - Progress: Rentals compares buying a property to rent out with your other options, and says how much of the year it must be let.

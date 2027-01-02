@@ -8,6 +8,7 @@ import { createNetWorth } from '../data/networth.js';
 import { loadPosition } from '../data/position.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
 import { dateTicks, lineChart } from './chart.js';
+import { earnersPanel } from './earners-panel.js';
 import { amountInput, date, fill, h, shortMoney, table } from './dom.js';
 
 const signed = (value) => `${value > 0 ? '+' : ''}${shortMoney(value)}`;
@@ -78,6 +79,8 @@ export async function netWorthPage(page, { items, catalogue, isCurrent }) {
     ], Object.entries(worth.groups).filter(([name, value]) => value || worth.before[name])),
     h('p', { className: 'muted small' }, 'Moving money, such as from cash into the bank, shows as a fall in one and a rise in the other. Other includes loans, fees and anything Torn does not list separately.'));
 
+  const earning = earnersPanel({ stocks: market.stocks, isCurrent });
+
   function draw() {
     const inputs = { ...market, total: worth.total, today, lastDay, now, settings, rules: BANK_RULES, bankFigure: worth.bankFigure, extraPerDay: settings.extraPerDay };
     const plan = project(inputs);
@@ -116,7 +119,7 @@ export async function netWorthPage(page, { items, catalogue, isCurrent }) {
         positionProblems.length > 0 && h('p', { className: 'warn' }, `Some of your position could not be refreshed, so the estimate may use old figures. ${[...new Set(positionProblems)].join(' ')}`),
         !plan.bankKnown && h('p', { className: 'warn' }, 'Your bank deposit is left out, because its end date is unknown. Load it with a Limited key on the Stocks page.'),
         !worth.live && h('p', { className: 'muted' }, `Today's figure needs a Limited key, so this uses the latest daily record. ${worth.problems.join(' ')}`)),
-      goals,
+      earning, goals,
       h('section', { className: 'panel' },
         h('h2', {}, 'Where the growth comes from'),
         table([{ label: 'Source', cell: ([name]) => name }, { label: `By ${date(lastDay)}`, num: true, cell: ([, value]) => signed(value) }], sources),

@@ -1,5 +1,6 @@
 import { RENTAL } from '../config.js';
 import { bestToLet } from '../core/rentals.js';
+import { db } from '../data/db.js';
 import { getPropertyMarket, getPropertyTypes } from '../data/rentals.js';
 import { loadSettings } from '../data/settings.js';
 import { loadSpare } from './flip-finder.js';
@@ -27,6 +28,9 @@ export async function rentalsPage(page, { items, catalogue, client, isCurrent })
       if (isCurrent()) draw(rows, spare, cash, i === types.length - 1);
     }
     status.textContent = '';
+    // Kept for the deposit plan, which would otherwise need all these requests again.
+    const [top] = rows.filter((row) => row.best).sort((a, b) => a.best.needed - b.best.needed);
+    if (top) await db.set('cache', 'bestRental', { at: Date.now(), name: top.type.name, cost: top.best.cost, rent: top.best.rent, upkeep: top.best.upkeep });
   } catch (error) {
     if (!isCurrent()) return;
     status.className = 'bad';

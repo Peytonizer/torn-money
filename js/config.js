@@ -36,11 +36,14 @@ export const DEFAULT_SETTINGS = {
   merits: 0,
   bankBusy: false,
   fillBank: true, // fill the bank before buying shares
-  deposit: null, // {principal, profit, payout, until} of a running deposit, when loaded from Torn
+  deposit: null, // {principal, profit, payout, until, start} of a running deposit, when loaded from Torn
   shares: {}, // stock id to shares held
   holdings: {}, // stock id to {progress, available, paid}, only when loaded from Torn
+  wage: 0, // the user's own pay a day, typed in
+  ownPerks: 0, // and what they reckon their job's perks are worth a day
+  offer: null, // the job being compared: {typeId, rating, pay, own}
   rig: null, // oil rig perks and job points, only when loaded from Torn
-  // What the user is holding to resell: {id, itemId, units, paid, sellDay, boughtAt, listedAt, listPrice}
+  // What the user is holding to resell: {id, itemId, units, paid, sellDay, boughtAt, listedAt, listPrice, source}
   trades: [],
   sales: [], // what they have sold: see core/trades.js
   autoFill: false, // reload the position from Torn whenever the page opens
@@ -73,8 +76,17 @@ export const BATTLE_TARGETS = {
 // Display choices for the Merits page, not measurements.
 export const AWARD_LISTS = { closeFrom: 0.5, closeLimit: 25, commonLimit: 20, soonDays: 14, fastDays: 60, fastLimit: 15, buyMost: 250_000_000, buyLimit: 15 };
 export const PACE_DAYS = 60; // how far back a player's pace is measured. A judgement
-// Points for one energy refill. Source: George_1000's guide (2020), tornstats.com/guides/show/40. Not checked in game.
-export const REFILL_POINTS = 25;
+// Points for one energy or nerve refill. Source: wiki.torn.com/wiki/Point, which notes the rise from 25 on
+// 27 August 2024. Checked 2027-01-02.
+export const REFILL_POINTS = 30;
+export const XANAX_ENERGY = 250; // wiki.torn.com/wiki/Drug, checked 2027-01-02
+// How points are judged: held for about a month, a deposit and half a year, over as many years. Judgements.
+export const POINT_HOLDS = { days: [30, 90, 180], years: 8 };
+
+// Earnings from the trade log: how far back to look, and how much is needed before a yearly return means
+// anything. Judgements.
+export const EARNER_RULES = { window: 90, minSales: 10, minDays: 30 };
+export const COMPANIES_SHOWN = 10; // most hiring companies to list
 
 // When to change one of your bazaar prices: this far above the competition, or this far under what you
 // could ask. Judgements: busy items sit within 0.5% of each other.
@@ -201,7 +213,10 @@ export const SCAN_TYPES = [
 // Bank rules, checked 2026-12-31. Not stated by Torn's API; the UI shows them as assumptions.
 // Merits: wiki.torn.com/wiki/Merit and torn.ing/bank. TCI multiplying on top of merits: a Torn
 // forum formula and greasyfork.org script 529953. Deposit limit: wiki.torn.com/wiki/Bank.
-export const BANK_RULES = { meritStep: 0.05, maxMerits: 10, tciBonus: 0.1, depositLimit: 2_000_000_000 };
+// TCI hold: Torn's wiki says passive benefits start after 7 days' ownership (wiki.torn.com/wiki/Stock_Market), and
+// forum players say the bonus is fixed when you deposit, so the shares can then be sold
+// (torn.com/forums.php?p=threads&f=2&t=16378497, 2022). Checked 2027-01-02, not confirmed by Torn.
+export const BANK_RULES = { meritStep: 0.05, maxMerits: 10, tciBonus: 0.1, tciHoldDays: 7, depositLimit: 2_000_000_000 };
 
 // The API does not say whether its rates include merits. Trackers put the 90-day base at about 49%
 // on 2026-12-31, so a best rate outside this range gets a warning instead of silent trust.

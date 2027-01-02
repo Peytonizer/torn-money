@@ -9,10 +9,10 @@ let made = 0;
 const newId = (itemId) => `${itemId}-${Date.now()}-${++made}`;
 
 /** Notes a purchase. `listed` is for things put straight back on sale. */
-export function addTrade({ itemId, units, paid, sellDay = null, listPrice = null, listed = false }) {
+export function addTrade({ itemId, units, paid, sellDay = null, listPrice = null, listed = false, source = 'torn' }) {
   const settings = loadSettings();
   saveSettings({ ...settings, trades: [...settings.trades, {
-    id: newId(itemId), itemId, units: Math.max(1, units), paid, sellDay, listPrice, boughtAt: seconds(), listedAt: listed ? seconds() : null,
+    id: newId(itemId), itemId, units: Math.max(1, units), paid, sellDay, listPrice, source, boughtAt: seconds(), listedAt: listed ? seconds() : null,
   }] });
 }
 
