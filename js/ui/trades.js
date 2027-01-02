@@ -1,4 +1,5 @@
-import { SALE_FEES } from '../config.js';
+import { SALE_FEES, SHOP_MARGIN } from '../config.js';
+import { bestSale, shopOffer } from '../core/deals.js';
 import { itemRecords, recordSale } from '../core/trades.js';
 import { toDay } from '../core/series.js';
 import { loadSettings, saveSettings } from '../data/settings.js';
@@ -53,7 +54,7 @@ export function heldTrades({ items, onchange = () => {}, showEmpty = false, comp
           if (!units.value || !units.reportValidity()) return;
           if (!price) { problem.textContent = 'Enter the price first.'; return; }
           const { trades, sales } = loadSettings();
-          save(recordSale({ trades, sales }, row.id, { id: newId(row.itemId), units: Number(units.value), price, fee: SALE_FEES[saleVenue].fee, at: seconds() }));
+          save(recordSale({ trades, sales }, row.id, { id: newId(row.itemId), units: Number(units.value), price, fee: price === shopOffer(row.item ?? {})?.price ? 0 : SALE_FEES[saleVenue].fee, at: seconds() }));
         } }, 'Log sale')), problem);
   }
 
@@ -67,18 +68,20 @@ export function heldTrades({ items, onchange = () => {}, showEmpty = false, comp
       box.addEventListener('change', () => { if (box.value && box.reportValidity()) edit(row.id, { [field]: Number(box.value) }); });
       return box;
     };
-    const worth = (row) => row.item?.marketPrice * (1 - fee);
+    const sale = (row) => bestSale({ item: row.item, price: row.item.marketPrice, fee, margin: SHOP_MARGIN });
+    const worth = (row) => sale(row).keep;
     const gain = (row) => h('span', { className: worth(row) > row.paid ? 'good' : 'bad' }, `${money(worth(row))} (${percent(worth(row) / row.paid - 1)})`);
     const toDo = (row) => {
       if (row.listedAt) return h('span', {}, `Listed ${duration((seconds() - row.listedAt) / 3600)} ago. `, h('a', { href: `#/item/${row.itemId}` }, 'Not selling? Find a buyer'));
       if (row.sellDay > today) return `Hold until about ${date(row.sellDay)}`;
+      if (row.item?.marketPrice && sale(row).shop) return h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), `the ${sale(row).shop} pays ${money(sale(row).price)} each at once`);
       return h('span', {}, h('strong', { className: 'good' }, 'Sell now: '), h('a', { href: `#/item/${row.itemId}` }, 'see where'));
     };
     rows.sort((a, b) => (a.sellDay ?? 0) - (b.sellDay ?? 0));
     if (compact) {
       fill(element, h('section', { className: 'panel' }, h('h2', {}, 'What you are holding to sell'),
         h('ul', { className: 'moves' }, rows.map((row) => h('li', {}, itemLink(row.item, `${number(row.units)} ${row.item?.name}`),
-          h('div', { className: 'facts-line' }, row.item?.marketPrice ? h('span', {}, 'Worth ', gain(row), ' each at the average') : 'Worth unknown'),
+          h('div', { className: 'facts-line' }, row.item?.marketPrice ? h('span', {}, 'Worth ', gain(row), sale(row).shop ? ` each at the ${sale(row).shop}` : ' each at the average') : 'Worth unknown'),
           h('div', { className: 'small' }, toDo(row))))),
         h('p', {}, h('a', { href: '#/sell/trades' }, 'Log a sale or make changes'))));
       return;
@@ -89,7 +92,7 @@ export function heldTrades({ items, onchange = () => {}, showEmpty = false, comp
         { label: 'What to do', cell: toDo },
         { label: 'Units', num: true, cell: (row) => input(row, 'units', `Units of ${row.item?.name} bought`) },
         { label: 'Paid each', num: true, cell: (row) => input(row, 'paid', `Price paid for ${row.item?.name}`) },
-        { label: 'Worth at the average, after fees', num: true, cell: (row) => (row.item?.marketPrice ? gain(row) : 'Unknown') },
+        { label: 'Worth now, after fees', num: true, cell: (row) => (row.item?.marketPrice ? gain(row) : 'Unknown') },
         { label: 'Log it', cell: (row) => h('div', {}, !row.listedAt && h('button', { type: 'button', onclick: () => edit(row.id, { listedAt: seconds() }) }, 'I listed it'), soldForm(row)) },
         { label: '', cell: (row) => h('button', { type: 'button', 'aria-label': `Remove ${row.item?.name}`, onclick: () => save({ trades: loadSettings().trades.filter((trade) => trade.id !== row.id) }) }, 'Remove') },
       ], rows, undefined, { cards: true }) : h('p', { className: 'muted' }, 'Nothing yet. Use “I bought this” on a flip, or add one below.'),

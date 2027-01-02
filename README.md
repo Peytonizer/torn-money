@@ -175,6 +175,8 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Trips are ranked on live selling prices, or Torn's average where that is lower. You list $1 under the competition.
   Up to three sellers with a small stock, at least 5% below both the average and the next seller, are ignored,
   because they should sell first. Small means under 0.1% of all units in the game, which is a guess.
+- If a city shop pays within 1% of what listing would leave you, the app says to sell to the shop instead. It pays
+  at once with no fee. Bearer Bonds are an example: they have no use, so no player has a reason to beat the shop.
 
 - Flight times and carry limits come from player guides. Real flights vary by about 3%.
 - Shelves sell out, stay empty for a fairly fixed wait, then refill. The app plays that forward from the

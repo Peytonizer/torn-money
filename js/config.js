@@ -88,6 +88,10 @@ export const POINT_HOLDS = { days: [30, 90, 180], years: 8 };
 export const EARNER_RULES = { window: 90, minSales: 10, minDays: 30 };
 export const COMPANIES_SHOWN = 10; // most hiring companies to list
 
+// Sell to a shop unless listing would leave over this much more. A shop pays at once, and where nobody has a
+// use for an item, such as Bearer Bonds, no player has a reason to pay more than the shop. A judgement.
+export const SHOP_MARGIN = 0.01;
+
 // When to change one of your bazaar prices: this far above the competition, or this far under what you
 // could ask. Judgements: busy items sit within 0.5% of each other.
 export const REPRICE_RULES = { undercutBy: 0.005, raiseBy: 0.03 };

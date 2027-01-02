@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { COUNTRIES, FLY_METHODS } from '../js/config.js';
-import { compareVenues, findRival, dealTargets, openingValue } from '../js/core/deals.js';
+import { bestSale, compareVenues, findRival, shopOffer, dealTargets, openingValue } from '../js/core/deals.js';
 import { itemRuns, planTrips } from '../js/core/travel.js';
 import { getBazaarListings, loadTraveller } from '../js/data/outside.js';
 
@@ -117,7 +117,21 @@ test('runs for one item show every shelf, with savings for using it yourself', (
     stocks, countries, items: new Map([[1, { name: 'Xanax', marketPrice: 1000, limit: 99 }]]), prices: new Map([[1, 900]]),
     method: { time: 1, paysFare: true }, bookTime: 1, capacity: 10, cash: Infinity, fee: 0, ticketPrice: 0, thinLoads: 1, now: 0,
   });
-  const runs = itemRuns({ trips, stocks, countries, itemId: 1, fee: 0, buyPrice: 950 });
+  const runs = itemRuns({ trips, stocks, countries, itemId: 1, buyPrice: 950 });
   assert.deepEqual(runs.map((run) => [run.trip.country, run.cost, run.units, run.cheapest, run.saved]), [['A', 700, 10, false, 2400], ['B', 600, 0, true, null]]);
   assert.equal(runs[0].trip.profit, 1900);
+});
+
+test('sells to a shop when listing would barely beat it', () => {
+  const bond = { ...item('Bond', 90_019), shops: [
+    { country: 'Cayman Islands', shop: null, buy_price: 75_000, sell_price: 99_000 }, { country: 'Torn', shop: 'Pawn Shop', buy_price: null, sell_price: 90_000 }, { country: 'Torn', shop: 'Docks', buy_price: 5, sell_price: null }] };
+  assert.deepEqual(shopOffer(bond), { shop: 'Pawn Shop', price: 90_000 }, 'nobody can sell to a shop abroad');
+  assert.equal(shopOffer(item('Plain', 1)), null);
+  const sale = (price, fee) => bestSale({ item: bond, price, fee, margin: 0.01 });
+  assert.deepEqual(sale(90_009, 0), { price: 90_000, keep: 90_000, shop: 'Pawn Shop' });
+  assert.equal(sale(94_000, 0.05).shop, 'Pawn Shop', 'the fee counts');
+  assert.deepEqual(sale(95_000, 0), { price: 95_000, keep: 95_000, shop: null });
+  const [trip] = plan({ stocks: { cay: { update: 940, stocks: [{ id: 9, quantity: 500, cost: 75_000 }] } }, items: new Map([[9, { ...bond, limit: 99 }]]), shopMargin: 0.01 });
+  assert.equal(trip.bag[0].shop, 'Pawn Shop');
+  assert.equal(trip.profit, 15 * 15_000, 'no sale fee at a shop');
 });

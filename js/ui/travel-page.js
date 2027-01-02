@@ -59,17 +59,19 @@ export async function travelPage(page, { items, view, reload, isCurrent }) {
     for (const trip of trips) {
       const { price, profit } = cells.get(trip);
       if (!trip.bag.length) continue;
+      const where = loadSettings().saleVenue === 'bazaar' ? 'In your bazaar, ' : 'On the item market, ';
       const waiting = problem ? 'Not available' : 'Checking…';
       fill(price, trip.bag.map((good) => {
         const quote = quotes.get(good.id);
         const name = trip.bag.length > 1 ? `${good.name}: ` : '';
+        if (good.shop) return h('div', {}, name, h('strong', {}, money(good.price)), h('div', { className: 'small muted' }, `To the ${good.shop}, paid at once`));
         if (!quote) return h('div', {}, `${name}${waiting}`);
         const gap = quote.price / quote.average - 1;
         return h('div', {}, name, h('strong', {}, money(quote.price)), h('div', { className: `small ${gap < -0.05 ? 'warn' : 'muted'}` },
-          quote.listed ? `${Math.abs(gap) < 0.005 ? 'about' : `${percent(gap)} against`} the ${money(quote.average)} average` : 'the average, as nobody is selling'), quote.odd.length > 0 && h('div', { className: 'small muted' }, passedOver(quote.odd)));
+          where, quote.listed ? `${Math.abs(gap) < 0.005 ? 'about' : `${percent(gap)} against`} the ${money(quote.average)} average` : 'the average, as nobody is selling'), quote.odd.length > 0 && h('div', { className: 'small muted' }, passedOver(quote.odd)));
       }));
-      if (trip.bag.every((good) => quotes.has(good.id))) {
-        const live = trip.bag.reduce((sum, good) => sum + good.units * (quotes.get(good.id).price - good.price) * (1 - fee), trip.profit);
+      if (trip.bag.every((good) => good.shop || quotes.has(good.id))) {
+        const live = trip.bag.reduce((sum, good) => sum + (good.shop ? 0 : good.units * (quotes.get(good.id).price - good.price) * (1 - fee)), trip.profit);
         fill(profit, h('strong', { className: live > 0 ? 'good' : 'bad' }, money(live)));
       } else fill(profit, waiting);
     }
@@ -105,14 +107,15 @@ export async function travelPage(page, { items, view, reload, isCurrent }) {
     const inBazaar = loadSettings().saleVenue === 'bazaar';
     trips.sort((a, b) => ORDERS[order][1](b) - ORDERS[order][1](a));
     const { cash } = loadSettings();
+    const listed = (trips[0]?.bag ?? []).filter((good) => !good.shop).reduce((sum, good) => sum + good.units * good.price, 0);
     fill(output, h('section', { className: 'panel' },
       !settled && h('p', { className: 'muted', role: 'status' }, 'Checking live selling prices. The order may change when they are in.'),
       cash > 0 && h('p', {}, `Only counts what you can buy with your ${shortMoney(cash)} cash.`),
-      trips[0]?.sales > 0 && venueTip(trips[0].sales, `the ${trips[0].country} trip`),
+      listed > 0 && venueTip(listed, `the ${trips[0].country} trip`),
       table([
         { label: 'Country', cell: (trip) => trip.country },
         { label: 'Buy', cell: (trip) => (trip.bag.length ? describeBag(trip.bag) : 'Nothing worth buying in stock') },
-        { label: inBazaar ? 'List in your bazaar at' : 'List on the item market at', num: true, cell: (trip) => cells.get(trip).price },
+        { label: 'Sell at', num: true, cell: (trip) => cells.get(trip).price },
         { label: 'Profit at that price', num: true, cell: (trip) => cells.get(trip).profit },
         { label: 'Leave', num: true, cell: (trip) => h('span', { className: departure(trip).tone }, departure(trip).short) },
         { label: 'Chance of stock on landing', num: true, cell: (trip) => (trip.landing
@@ -130,7 +133,7 @@ export async function travelPage(page, { items, view, reload, isCurrent }) {
       folded('flights', 'How this works',
         h('p', { className: 'muted small' }, inBazaar
         ? 'The listing price is $1 under today’s competition: bazaar listings, and never above the item market. It is not an average.'
-        : 'The listing price is $1 under the cheapest item market listing now. It is not an average. The item market figure can be an hour old.', ' A small stock at least 5% cheaper than both the average and the next seller is ignored, because it should sell first. If it is still there when you land, wait for it to go, or buy it yourself.', ' Prices can move while you fly, so check again when you land. Countries are ranked on this price, or the average if that is lower.'),
+        : 'The listing price is $1 under the cheapest item market listing now. It is not an average. The item market figure can be an hour old.', ' A small stock at least 5% cheaper than both the average and the next seller is ignored, because it should sell first. If it is still there when you land, wait for it to go, or buy it yourself.', ' Prices can move while you fly, so check again when you land. Countries are ranked on this price, or the average if that is lower. If a city shop pays within 1% of what listing would leave you, it says to sell there: the money is certain, with no fee and no wait.'),
         h('p', { className: 'muted small' }, 'Likely profit per hour allows for empty shelves and for any wait before you leave. Chances come from how fast each shelf has been selling and how long it stays empty. In a five-day check, stock was there about nine times in ten when this said to leave now, but nothing is certain: look again just before you fly. Landings more than three hours away are marked “roughly”, because shelves are hard to predict that far ahead. “Running low” means fewer than ten loads like yours are left. Profit is after the sale fee and any fare, using live selling prices, or the average where that is lower. “If shelves are full” uses averages.'),
         h('p', { className: 'muted small' }, 'Weapons and armour are left out because their value depends on their stats. Foreign stock comes from players through ', h('a', { href: 'https://yata.yt', rel: 'noopener' }, 'YATA'), ', and restock habits from ', h('a', { href: 'https://github.com/russianrob/torn-foreign-restock', rel: 'noopener' }, 'russianrob'), '.'))));
   }

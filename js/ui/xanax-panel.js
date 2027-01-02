@@ -1,5 +1,5 @@
 import { torn } from '../api/torn.js';
-import { COUNTRIES, SALE_FEES } from '../config.js';
+import { COUNTRIES } from '../config.js';
 import { itemRuns } from '../core/travel.js';
 import { getForeignStocks } from '../data/outside.js';
 import { getCheapest, getListPrice } from '../data/selling.js';
@@ -17,7 +17,6 @@ export function xanaxPanel({ items, isCurrent }) {
   async function draw() {
     const mine = ++drawing;
     const { saleVenue, cash } = loadSettings();
-    const { fee } = SALE_FEES[saleVenue];
     try {
       if (!xanax) throw new Error('Torn did not list Xanax.');
       // Live prices are extra: without them the average still gives a fair answer.
@@ -27,7 +26,7 @@ export function xanaxPanel({ items, isCurrent }) {
       const price = Math.min(quote?.price ?? Infinity, xanax.marketPrice);
       const [trips, stocks] = [await currentTrips(items, new Map([[xanax.id, price]]), xanax.id), await getForeignStocks()];
       if (!isCurrent() || mine !== drawing) return;
-      const runs = itemRuns({ trips, stocks, countries: COUNTRIES, itemId: xanax.id, fee, buyPrice: buy?.price ?? null });
+      const runs = itemRuns({ trips, stocks, countries: COUNTRIES, itemId: xanax.id, buyPrice: buy?.price ?? null });
       const best = runs.find((run) => run.units > 0 && run.trip.perHour > 0);
       const low = runs.find((run) => run.cheapest);
       const signed = (value) => h('strong', { className: value > 0 ? 'good' : 'bad' }, money(value));

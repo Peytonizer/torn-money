@@ -1,4 +1,5 @@
-import { SALE_FEES, SOLD_WINDOW } from '../config.js';
+import { SALE_FEES, SHOP_MARGIN, SOLD_WINDOW } from '../config.js';
+import { bestSale, shopOffer } from '../core/deals.js';
 import { soldDays } from '../core/demand.js';
 import { eventWindow } from '../core/events.js';
 import { latest, priceAt, toDay, yearOf } from '../core/series.js';
@@ -34,13 +35,18 @@ export async function itemPage(page, { items, events, client, getHistory, id, pa
       const { bazaar, market } = await getVenues({ client, item, fee: SALE_FEES.market.fee });
       const extra = Math.abs(bazaar.keep - market.keep);
       const best = bazaar.keep >= market.keep ? 'your bazaar' : 'the item market';
+      const offer = shopOffer(item);
+      // Capped at the average, because a gap in today's listings does not mean buyers will pay more.
+      const { shop } = bestSale({ item, price: Math.min(Math.max(bazaar.keep, market.keep), item.marketPrice || Infinity), fee: 0, margin: SHOP_MARGIN });
       if (isCurrent()) {
         fill(answer,
-          h('p', {}, h('strong', { className: 'good' }, `Sell ${item.name} in ${best}: `), `you keep ${money(extra)} more each (${percent(extra / Math.min(bazaar.keep, market.keep))}).`),
+          shop ? h('p', {}, h('strong', { className: 'good' }, `Sell ${item.name} to the ${shop}: `), `it pays ${money(offer.price)} each at once, and listing would leave you with about the same or less.`)
+            : h('p', {}, h('strong', { className: 'good' }, `Sell ${item.name} in ${best}: `), `you keep ${money(extra)} more each (${percent(extra / Math.min(bazaar.keep, market.keep))}).`),
           h('dl', { className: 'facts' },
+            offer && h('div', {}, h('dt', {}, `${offer.shop}, paid at once`), h('dd', {}, `Keep ${money(offer.price)}`)),
             h('div', {}, h('dt', {}, `Bazaar, listed at ${money(bazaar.price)}`), h('dd', {}, `Keep ${money(bazaar.keep)}`)),
             h('div', {}, h('dt', {}, `Item market, listed at ${money(market.price)}`), h('dd', {}, `Keep ${money(market.keep)}`))),
-          (bazaar.keep >= market.keep ? bazaar : market).odd.length > 0 && h('p', { className: 'muted small' }, passedOver((bazaar.keep >= market.keep ? bazaar : market).odd)),
+          !shop && (bazaar.keep >= market.keep ? bazaar : market).odd.length > 0 && h('p', { className: 'muted small' }, passedOver((bazaar.keep >= market.keep ? bazaar : market).odd)),
           h('p', { className: 'muted small' }, 'Prices sit just under the competition, but that is no promise of a sale. Item market prices can be an hour old.'));
       }
     } catch (error) {

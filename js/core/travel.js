@@ -1,4 +1,5 @@
 // What a flight could earn: buy abroad, sell in Torn.
+import { bestSale } from './deals.js';
 
 const HOUR = 60;
 
@@ -60,9 +61,9 @@ export function chooseDeparture({ goods, chances, minutes, delays, capacity, cas
  * stocks: YATA's {code: {update, stocks: [{id, quantity, cost}]}}
  * chances(code, good, minutes[]) forecasts stock on landing; without it, today's shelves are taken as they are
  * prices: live selling prices by id, used instead of the average where known
- * items: Map of id to {name, type, marketPrice, limit}, already without items that cannot be priced
+ * items: Map of id to {name, type, marketPrice, limit, shops}, already without items that cannot be priced
  */
-export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, ticketPrice, thinLoads, now, prices = new Map(), chances = () => null, delays = [0], minGain = 0 }) {
+export function planTrips({ stocks, items, countries, method, bookTime, capacity, cash, fee, shopMargin = 0, ticketPrice, thinLoads, now, prices = new Map(), chances = () => null, delays = [0], minGain = 0 }) {
   const trips = [];
   for (const country of countries) {
     const shop = stocks[country.code];
@@ -70,8 +71,9 @@ export function planTrips({ stocks, items, countries, method, bookTime, capacity
     const goods = shop.stocks.flatMap(({ id, quantity, cost }) => {
       const item = items.get(id);
       const price = prices.get(id) ?? item?.marketPrice;
-      return item && price > 0 && cost > 0
-        ? [{ id, name: item.name, quantity, cost, limit: item.limit, price, profit: price * (1 - fee) - cost }] : [];
+      if (!item || !(price > 0) || !(cost > 0)) return [];
+      const sale = bestSale({ item, price, fee, margin: shopMargin });
+      return [{ id, name: item.name, quantity, cost, limit: item.limit, ...sale, profit: sale.keep - cost }];
     }).sort((a, b) => b.profit - a.profit);
     const minutes = 2 * country.minutes * method.time * bookTime;
     const tripCost = method.paysFare ? country.fare : ticketPrice;
@@ -103,7 +105,7 @@ export function planTrips({ stocks, items, countries, method, bookTime, capacity
  * buyPrice: the cheapest it can be bought for in Torn, or null. `saved` is what flying saves someone who
  * uses the items instead of selling them.
  */
-export function itemRuns({ trips, stocks, countries, itemId, fee, buyPrice }) {
+export function itemRuns({ trips, stocks, countries, itemId, buyPrice }) {
   const runs = countries.flatMap((country) => {
     const shelf = stocks[country.code]?.stocks.find((entry) => entry.id === itemId);
     const trip = trips.find((entry) => entry.country === country.name);
@@ -111,7 +113,7 @@ export function itemRuns({ trips, stocks, countries, itemId, fee, buyPrice }) {
     const good = trip.bag[0] ?? null;
     return [{
       trip, cost: shelf.cost, stock: shelf.quantity, units: good?.units ?? 0,
-      saved: good && buyPrice !== null ? trip.profit + good.units * (buyPrice - good.price * (1 - fee)) : null,
+      saved: good && buyPrice !== null ? trip.profit + good.units * (buyPrice - good.keep) : null,
     }];
   });
   const cheapest = Math.min(...runs.map((run) => run.cost));

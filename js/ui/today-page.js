@@ -1,5 +1,6 @@
 import { torn } from '../api/torn.js';
-import { BAZAAR_CHECKS, PLAN_TRIPS, SALE_FEES } from '../config.js';
+import { BAZAAR_CHECKS, PLAN_TRIPS, SALE_FEES, SHOP_MARGIN } from '../config.js';
+import { bestSale } from '../core/deals.js';
 import { toDay } from '../core/series.js';
 import { checkBazaar } from '../data/bazaar.js';
 import { loadSettings } from '../data/settings.js';
@@ -7,7 +8,7 @@ import { flipFinder, loadSpare } from './flip-finder.js';
 import { planPanel } from './plan-panel.js';
 import { recentBargains, shopPanel } from './sell-today.js';
 import { heldTrades, pastSpeed } from './trades.js';
-import { departure, describeBag, hours, liveTrips, refreshTraveller } from './trips.js';
+import { departure, describeBag, hours, liveTrips, refreshTraveller, shopsFor } from './trips.js';
 import { venuePrompt } from './venue.js';
 import { date, fill, h, money, number, shortMoney } from './dom.js';
 
@@ -23,11 +24,15 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
   const plan = planPanel({ cash: settings.cash, sources: ['your bazaar', 'city shops', 'flights'] });
   const speed = (itemId, text) => [text, pastSpeed(itemId)].filter(Boolean).join(' ');
 
-  plan.set('held', settings.trades.filter((trade) => !trade.listedAt && (trade.sellDay ?? 0) <= today && byId.has(trade.itemId)).map((trade) => ({
-    when: 'free', what: `List your ${number(trade.units)} ${byId.get(trade.itemId).name}`, href: `#/item/${trade.itemId}`, time: 'a minute',
-    profit: Math.max(0, trade.units * (byId.get(trade.itemId).marketPrice * (1 - SALE_FEES[settings.saleVenue].fee) - trade.paid)),
-    why: speed(trade.itemId, trade.sellDay ? 'Its planned selling day is here.' : 'You bought it to sell again.'),
-  })));
+  plan.set('held', settings.trades.filter((trade) => !trade.listedAt && (trade.sellDay ?? 0) <= today && byId.has(trade.itemId)).map((trade) => {
+    const item = byId.get(trade.itemId);
+    const { keep, shop } = bestSale({ item, price: item.marketPrice, fee: SALE_FEES[settings.saleVenue].fee, margin: SHOP_MARGIN });
+    return {
+      when: 'free', what: shop ? `Sell your ${number(trade.units)} ${item.name} to the ${shop}` : `List your ${number(trade.units)} ${item.name}`, href: `#/item/${trade.itemId}`, time: 'a minute',
+      profit: Math.max(0, trade.units * (keep - trade.paid)),
+      why: speed(trade.itemId, shop ? `It pays ${money(keep)} each at once.` : trade.sellDay ? 'Its planned selling day is here.' : 'You bought it to sell again.'),
+    };
+  }));
   plan.set('resale', recentBargains().map((deal) => ({
     when: 'today', what: `Buy ${number(deal.units)} ${deal.item.name} from ${deal.offers.length === 1 ? 'a bazaar' : `${deal.offers.length} bazaars`}, then list at ${money(deal.price)}`,
     why: speed(deal.item.id, `Be quick. If it will not sell, traders pay about ${money(deal.offer)} each.`), profit: deal.profit, cost: deal.cost, time: 'minutes, then the wait to sell', href: '#/buy/bargains',
@@ -46,11 +51,13 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
     if (!isCurrent()) return;
     const undercut = rows.filter((row) => row.verdict === 'undercut');
     const cheap = rows.filter((row) => row.verdict === 'cheap');
+    const toShop = rows.filter((row) => row.verdict === 'shop');
     const names = (list) => list.map((row) => `${row.item.name} to ${money(row.suggested)}`).join(', ');
     const move = { when: 'free', time: 'a minute', href: '#/sell/bazaar' };
     plan.set('your bazaar', [
       exists && !open && listed > 0 && { ...move, what: 'Open your bazaar', why: 'It is closed, so nothing in it can sell.', profit: Infinity },
       cheap.length > 0 && { ...move, what: `Raise ${cheap.length} price${plural(cheap.length)} in your bazaar`, why: names(cheap), profit: cheap.reduce((sum, row) => sum + row.quantity * (row.suggested - row.price), 0) },
+      toShop.length > 0 && { ...move, what: `Sell ${toShop.map((row) => `your ${row.item.name} to the ${row.shop}`).join(' and ')}`, why: 'It pays at once, and about as much as your bazaar could.' },
       undercut.length > 0 && { ...move, what: `Lower ${undercut.length} price${plural(undercut.length)} in your bazaar`, why: `You have been undercut: ${names(undercut)}` },
     ].filter(Boolean));
   }).catch(() => { if (isCurrent()) plan.set('your bazaar', []); }); // most likely a key without access: My bazaar explains it
@@ -80,7 +87,7 @@ export async function todayPage(page, { items, events, catalogue, getHistory, sc
       let best;
       await liveTrips(items, { most: PLAN_TRIPS, isCurrent, onplan: (trips) => { [best] = trips; } });
       plan.set('flights', best?.profit > 0 && best.perHour > 0 ? [{
-        when: 'today', what: `Fly to ${best.country} for ${describeBag(best.bag)}`, why: departure(best).text, cost: best.cost,
+        when: 'today', what: `Fly to ${best.country} for ${describeBag(best.bag)}${shopsFor(best.bag) ? `, then sell to ${shopsFor(best.bag)}` : ''}`, why: departure(best).text, cost: best.cost,
         profit: best.landing ? best.landing.expected : best.profit, time: hours(best.minutes + (best.landing?.delay ?? 0)), href: '#/travel/flights',
       }] : []);
     } catch {

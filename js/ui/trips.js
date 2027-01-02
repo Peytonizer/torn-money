@@ -1,4 +1,4 @@
-import { COUNTRIES, FLY_METHODS, GOOD_CHANCE, LEAVE_DELAYS, LEAVE_MIN_GAIN, RESTOCK_FEED_MAX_AGE, ROUGH_AFTER, SALE_FEES, SHELF_SPREAD, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
+import { COUNTRIES, FLY_METHODS, GOOD_CHANCE, LEAVE_DELAYS, LEAVE_MIN_GAIN, RESTOCK_FEED_MAX_AGE, ROUGH_AFTER, SALE_FEES, SHELF_SPREAD, SHOP_MARGIN, THIN_STOCK_LOADS, TRAVEL_BOOK_TIME, UNEVEN_TYPES } from '../config.js';
 import { maxUnits } from '../core/liquidity.js';
 import { readShelf, stockChances } from '../core/shelf.js';
 import { planTrips } from '../core/travel.js';
@@ -38,6 +38,7 @@ export async function currentTrips(items, prices, only = null) {
     capacity: travel.capacity,
     cash: cash > 0 ? cash : Infinity,
     fee: SALE_FEES[saleVenue].fee,
+    shopMargin: SHOP_MARGIN,
     ticketPrice: method.ticket ? items.find((item) => item.name === method.ticket)?.marketPrice ?? 0 : 0,
     thinLoads: THIN_STOCK_LOADS,
     now,
@@ -48,7 +49,7 @@ const MOST_ROUNDS = 4; // a live price can change what to buy, which then needs 
 
 /**
  * Trips ranked on live selling prices. It starts from averages, prices what it would buy, then plans
- * again, until nothing it suggests is unpriced. Live prices are capped at the average, because a gap in
+ * again, until nothing it suggests is unpriced. What a shop buys needs no live price. Live prices are capped at the average, because a gap in
  * today's listings does not mean buyers will pay more.
  * onplan(trips, quotes, settled) runs after each plan; onquote() as each price arrives.
  * Returns the reason if prices stopped loading, or null.
@@ -61,7 +62,7 @@ export async function liveTrips(items, { most = Infinity, onplan, onquote = () =
     const prices = new Map([...quotes].map(([id, quote]) => [id, Math.min(quote.price, quote.average)]));
     const trips = await currentTrips(items, prices);
     if (!isCurrent()) return null;
-    const wanted = [...new Set(trips.slice(0, most).flatMap((trip) => trip.bag.map((good) => good.id)))].filter((id) => !quotes.has(id));
+    const wanted = [...new Set(trips.slice(0, most).flatMap((trip) => trip.bag.filter((good) => !good.shop).map((good) => good.id)))].filter((id) => !quotes.has(id));
     const settled = wanted.length === 0 || round > MOST_ROUNDS;
     onplan(trips, quotes, settled);
     if (settled) return null;
@@ -102,3 +103,5 @@ export const hours = (minutes) => {
   return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${total % 60} min`;
 };
 export const describeBag = (bag) => bag.map((good) => `${good.units} ${good.name}`).join(', ');
+/** Where to sell a bag, if shops buy all of it: 'the Pawn Shop'. Otherwise null. */
+export const shopsFor = (bag) => (bag.length && bag.every((good) => good.shop) ? [...new Set(bag.map((good) => `the ${good.shop}`))].join(' and ') : null);

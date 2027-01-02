@@ -48,6 +48,23 @@ export function findRival(offers, average, oddUnits) {
   return { rival: offers[skip] ?? null, odd: offers.slice(0, skip) };
 }
 
+/** The Torn shop that pays most for an item: {shop, price}, or null if none buys it. Shops abroad cannot be sold to. */
+export const shopOffer = (item) => (item.shops ?? [])
+  .filter((entry) => entry.country === 'Torn' && entry.sell_price > 0)
+  .map((entry) => ({ shop: entry.shop, price: entry.sell_price }))
+  .sort((a, b) => b.price - a.price)[0] ?? null;
+
+/**
+ * What to sell one item for: at the listing price less the fee, or to a shop if that leaves about as much,
+ * because a shop takes no fee and pays at once. `shop` is the shop's name, or null to list it.
+ */
+export function bestSale({ item, price, fee, margin }) {
+  const offer = shopOffer(item);
+  const keep = price * (1 - fee);
+  return offer && keep <= offer.price * (1 + margin)
+    ? { price: offer.price, keep: offer.price, shop: offer.shop } : { price, keep, shop: null };
+}
+
 /**
  * Where one item sells best: $1 under the seller to beat in each place, less the fee.
  * listings and market: bazaar and item market offers, cheapest first.

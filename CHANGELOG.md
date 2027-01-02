@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Selling advice now counts what city shops pay. Items like Bearer Bonds are sent to the Pawn Shop, not your bazaar.
 - Stocks and bank: how to make your next deposit, including how long for and whether to buy TCI just while you make it.
 - Net worth: what each part of your money is earning a day, and how much cash it ties up. Trades can be marked as bought abroad.
 - Progress: a Points page on whether to use, hold or sell them. The points price chart moved there from Museum sets.
