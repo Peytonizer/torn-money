@@ -72,7 +72,8 @@ export async function travelPage(page, { items, view, reload, isCurrent }) {
       }));
       if (trip.bag.every((good) => good.shop || quotes.has(good.id))) {
         const live = trip.bag.reduce((sum, good) => sum + (good.shop ? 0 : good.units * (quotes.get(good.id).price - good.price) * (1 - fee)), trip.profit);
-        fill(profit, h('strong', { className: live > 0 ? 'good' : 'bad' }, money(live)));
+        const units = trip.bag.reduce((sum, good) => sum + good.units, 0);
+        fill(profit, h('strong', { className: live > 0 ? 'good' : 'bad' }, money(live)), h('div', { className: 'small muted' }, `For all ${number(units)}, ${money(live / units)} each`));
       } else fill(profit, waiting);
     }
   }
@@ -114,16 +115,18 @@ export async function travelPage(page, { items, view, reload, isCurrent }) {
       listed > 0 && venueTip(listed, `the ${trips[0].country} trip`),
       table([
         { label: 'Country', cell: (trip) => trip.country },
-        { label: 'Buy', cell: (trip) => (trip.bag.length ? describeBag(trip.bag) : 'Nothing worth buying in stock') },
+        { label: 'Buy', cell: (trip) => (trip.bag.length ? h('div', {}, describeBag(trip.bag), h('div', { className: 'small muted' },
+          trip.bag.map((good) => `${trip.bag.length > 1 ? `${good.name}: ` : ''}${money(good.cost)} each`).join(', '))) : 'Nothing worth buying in stock') },
         { label: 'Sell at', num: true, cell: (trip) => cells.get(trip).price },
-        { label: 'Profit at that price', num: true, cell: (trip) => cells.get(trip).profit },
+        { label: 'Total profit at that price', num: true, cell: (trip) => cells.get(trip).profit },
         { label: 'Leave', num: true, cell: (trip) => h('span', { className: departure(trip).tone }, departure(trip).short) },
         { label: 'Chance of stock on landing', num: true, cell: (trip) => (trip.landing
           ? `${departure(trip).odds}${trip.landing.delay ? ` (${departure({ ...trip, landing: { ...trip.landing, delay: 0, chance: trip.landing.chanceNow } }).odds} if you left now)` : ''}` : 'Unknown') },
         { label: 'If it is gone', num: true, extra: true, cell: (trip) => trip.landing?.backup?.name ?? 'No good backup' },
         { label: 'Take with you', num: true, extra: true, cell: (trip) => shortMoney(trip.cost) },
         { label: 'Round trip', num: true, cell: (trip) => hours(trip.minutes) },
-        { label: 'Likely profit per hour', num: true, cell: (trip) => h('strong', { className: trip.perHour > 0 ? 'good' : 'bad' }, money(trip.perHour)) },
+        { label: 'Likely profit per hour', num: true, cell: (trip) => h('div', {}, h('strong', { className: trip.perHour > 0 ? 'good' : 'bad' }, money(trip.perHour)),
+          trip.landing?.delay > 0 && h('div', { className: 'small muted' }, `Counts the ${hours(trip.landing.delay)} wait`)) },
         { label: 'If shelves are full', num: true, extra: true, cell: (trip) => (trip.full.bag.length ? `${money(trip.full.profit)}: ${describeBag(trip.full.bag)}` : 'No profit') },
         { label: 'Stock seen', num: true, cell: (trip) => h('span', { className: trip.thin ? 'warn' : '' }, `${number(trip.ageMinutes)} min ago${trip.thin ? ', running low' : ''}`) },
       ], trips, undefined, { cards: true }),

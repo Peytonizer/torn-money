@@ -45,7 +45,7 @@ export function xanaxPanel({ items, isCurrent }) {
             { label: 'Chance of stock on landing', num: true, cell: (run) => departure(run.trip).odds ?? 'Unknown' },
             { label: 'Bring back', num: true, extra: true, cell: (run) => (run.units ? `${number(run.units)}, for ${shortMoney(run.trip.cost)}` : '–') },
             { label: 'Round trip', num: true, extra: true, cell: (run) => hours(run.trip.minutes) },
-            { label: 'Profit if you sell', num: true, cell: (run) => (run.units ? signed(run.trip.profit) : '–') },
+            { label: 'Profit if you sell', num: true, cell: (run) => (run.units ? h('div', {}, signed(run.trip.profit), h('div', { className: 'small muted' }, `For all ${number(run.units)}`)) : '–') },
             { label: 'Likely profit per hour', num: true, cell: (run) => (run.units ? signed(run.trip.perHour) : '–') },
             { label: 'Saved if you use them', num: true, cell: (run) => (run.saved === null ? '–' : signed(run.saved)) },
           ], runs, undefined, { cards: true })],

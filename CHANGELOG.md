@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Travel: each trip now shows the price to buy at, the profit on each item as well as the total, and any wait counted in profit per hour.
 - Bargains and Today: things on sale for less than a city shop pays, so you can sell them on at once.
 - Travel: an Upgrades page on what suitcases, books, faster flights and travel jobs would earn you.
 - Progress: a Spend merits page. Set the merits you want to keep, and it shows how far bank interest can go.
