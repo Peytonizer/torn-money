@@ -225,3 +225,12 @@ export const SWAP_MIN_GAIN = 0.03;
 // Selling from a second stock must improve the result by at least this share, or the simpler swap is
 // suggested. Smaller differences are well within the error of the prices used.
 export const SWAP_EXTRA_SALE_GAIN = 0.1;
+
+// Renting out property. Judgements, not game rules, set on 2 January 2027.
+export const RENTAL = {
+  types: 6, // dearest kinds of property to compare; the rest rent for too little to matter
+  pages: 5, // most pages of 100 listings to read for each kind
+  happyFrom: 0.9, happyTo: 1.02, // a similar rental has this share of the happiness, so mostly slightly worse
+  least: 5, // similar rentals needed before naming a rent
+  perks: ['Airstrip', 'Medical Facility'], // worth paying for beyond happiness, so never assumed
+};

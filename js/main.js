@@ -15,6 +15,7 @@ import { itemsPage } from './ui/items-page.js';
 import { meritsPage } from './ui/merits-page.js';
 import { museumPage } from './ui/museum-page.js';
 import { netWorthPage } from './ui/networth-page.js';
+import { rentalsPage } from './ui/rentals-page.js';
 import { settingsPage } from './ui/settings-page.js';
 import { stocksPage } from './ui/stocks-page.js';
 import { todayPage } from './ui/today-page.js';
@@ -26,7 +27,7 @@ const PAGES = {
   today: todayPage, buy: buyPage, item: itemPage,
   sell: { items: itemsPage, bazaar: bazaarPage, trades: tradesPage },
   travel: { flights: travelPage, xanax: travelPage, museum: museumPage },
-  progress: { networth: netWorthPage, stocks: stocksPage, merits: meritsPage, battlestats: battleStatsPage },
+  progress: { networth: netWorthPage, stocks: stocksPage, rentals: rentalsPage, merits: meritsPage, battlestats: battleStatsPage },
 };
 const page = document.getElementById('page');
 const views = document.getElementById('views');

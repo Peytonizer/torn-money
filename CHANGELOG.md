@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Progress: Rentals compares buying a property to rent out with your other options, and says how much of the year it must be let.
 - Five tabs instead of 13 links: Today, Buy, Sell, Travel and Progress. Old addresses still work.
 - Every item has its own page, from its name or the new search box: where to sell it, who buys it, how often it sells and its price history. This replaces the Prices page and the selling part of Deals.
 - Today is now just the list of what to do next and what you are holding. The tables behind it moved to Buy and Travel.

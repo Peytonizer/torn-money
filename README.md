@@ -28,6 +28,7 @@ A read-only planning tool for growing net worth in [Torn City](https://www.torn.
   - *Net worth*: how it has grown, where it could be at the end of 2027, and what a target would take.
   - *Stocks and bank*: the split between stock blocks and the bank that earns the most in a year, whether another
     bank merit or the TCI block is worth it, and whether to sell a block for a better one.
+  - *Rentals*: whether buying a property to rent out could beat the bank, and how much of the year it must be let.
   - *Merits*: honours and medals you are close to, ones player guides call easy, and ones tied to a date.
   - *Battle stats*: where your own stats could be by the end of the year, and when you might reach a target.
 - **Any item**: tap its name, or use the search box, to see where to sell it, who buys it, how often it sells, and up
@@ -102,6 +103,15 @@ account. Like any site, they can see your internet address, and weav3r.dev sees 
 - Prices, payouts and bank rates are held at today's values, so it is a guide, not a forecast of the market.
 - Torn does not say whether net worth includes a deposit's profit before it ends. The app works it out by
   comparing Torn's bank figure with your deposit.
+
+## How Rentals decides
+
+- Sale and rental listings come live from Torn, for the six dearest kinds of property.
+- The likely rent is the third lowest asked for a similar or slightly worse property, and needs at least five.
+  These are asking rents, not agreed ones.
+- Nobody publishes how long properties sit empty, so it works out how much of the year one must be let instead.
+- Tenants pay upkeep, according to the Torn wiki. The owner is assumed to pay it while the property is empty.
+- Fees on rent or on selling are not included, because no source was found for any.
 
 ## How My items decides
 
