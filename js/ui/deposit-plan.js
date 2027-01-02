@@ -35,7 +35,7 @@ export function depositPlan({ settings, stocks, tci, terms, limit, capital, star
   const second = options.filter((option) => option !== longest).sort((a, b) => yearly(b) - yearly(a))[0];
   const rental = h('p', {}, h('a', { href: '#/progress/rentals' }, 'Check rentals'), ' to see if one could beat this.');
   db.get('cache', 'bestRental').then((found) => {
-    if (!found || longest.usual.deposit < 1) return;
+    if (!(found?.rent > 0) || longest.usual.deposit < 1) return;
     // Measured against this deposit, which is not always the bar the Rentals page uses.
     const bar = yearly(longest) / longest.usual.deposit;
     const need = Math.ceil(letNeeded({ ...found, hurdleApr: bar }) * 100);
