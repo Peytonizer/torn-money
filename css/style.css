@@ -117,3 +117,15 @@ tr[aria-selected=true] td { background: color-mix(in srgb, var(--accent) 10%, tr
 }
 summary { cursor: pointer; padding: 6px 0; }
 .how { margin-top: 8px; } .how > summary { color: var(--muted); font-size: 14px; } .how > .small:last-child { margin-bottom: 0; }
+.award { border-bottom: 1px solid var(--line); }
+.award > summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 10px 0; list-style: none; }
+.award > summary::-webkit-details-marker { display: none; }
+.award > p { margin-bottom: 8px; } .award > button { margin-bottom: 14px; }
+.award-name { font-weight: 600; color: var(--accent); }
+.award-task, .award progress { grid-column: 1 / -1; }
+.award progress { appearance: none; width: 100%; height: 5px; margin-top: 5px; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
+.award progress::-webkit-progress-bar { background: var(--line); }
+.award progress::-webkit-progress-value { background: var(--series); }
+.award progress::-moz-progress-bar { background: var(--series); }
+button.more { margin-top: 12px; }
+@media (min-width: 900px) { .award-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; } }

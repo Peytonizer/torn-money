@@ -13,6 +13,9 @@ import { amountInput, date, fill, h, money, number, percent, select, shortMoney,
 const dateTime = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 const when = (seconds) => `${dateTime.format(seconds * 1000)} Torn time`;
 
+/** A length of time, for how much sooner a deposit ends. */
+const early = (seconds) => (seconds < 86400 ? `${Math.round(seconds / 3600)} hours` : `${Math.round(seconds / 43200) / 2} days`);
+
 const rate = (value) => `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
 
 export async function stocksPage(page, { items, catalogue, isCurrent }) {
@@ -195,11 +198,13 @@ export async function stocksPage(page, { items, catalogue, isCurrent }) {
           : `Your bank limit is ${shortMoney(limit)}. It rises by half at 10 stars.`),
         !rig.cost && h('p', {}, 'Shortening a deposit with job points starts at 5 stars.'),
         finish && h('div', {},
+          h('p', {}, endsToday
+            ? [h('strong', { className: 'good' }, 'You can end your deposit right now '), `with ${number(finish.pointsNow)} of your ${number(rig.points)} job points.`]
+            : [h('strong', {}, `Job points can end your deposit about ${early(deposit.until - finish.end)} early. `),
+              `Your ${number(finish.pointsNow)} points take ${early(deposit.until - finish.endIfSpentNow)} off now. The rest comes from spending every point you earn from today on it too.`]),
           h('dl', { className: 'facts' },
-            h('div', {}, h('dt', {}, 'Job points now'), h('dd', {}, number(rig.points))),
-            h('div', {}, h('dt', {}, 'Deposit ends'), h('dd', {}, when(deposit.until))),
-            h('div', {}, h('dt', {}, `Spend ${number(finish.pointsNow)} points now`), h('dd', { className: endsToday ? 'good' : '' }, endsToday ? 'Right away' : when(finish.endIfSpentNow))),
-            !endsToday && h('div', {}, h('dt', {}, 'With the points you will earn'), h('dd', { className: 'good' }, when(finish.end)))),
+            h('div', {}, h('dt', {}, 'Deposit ends, using no points'), h('dd', {}, when(deposit.until))),
+            !endsToday && h('div', {}, h('dt', {}, 'Deposit ends, using every point'), h('dd', { className: 'good' }, when(finish.end)))),
           h('p', {}, `${rig.cost} points take ${rig.hours} hour${rig.hours === 1 ? '' : 's'} off, and you earn about ${rig.rating} points a day. On this deposit each point is worth about ${shortMoney(pointWorth(deposit.principal, apr, rig))}, if you reinvest straight away.`),
           h('p', { className: 'muted small' }, endsToday
             ? 'Ending early still pays the full profit.'

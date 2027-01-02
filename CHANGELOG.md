@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Merits: an overview with the best three of each kind, then one list at a time. Tap an award for details.
+- Stocks and bank: the oil rig panel now says plainly how much sooner job points can end your deposit.
 - Progress: Rentals compares buying a property to rent out with your other options, and says how much of the year it must be let.
 - Five tabs instead of 13 links: Today, Buy, Sell, Travel and Progress. Old addresses still work.
 - Every item has its own page, from its name or the new search box: where to sell it, who buys it, how often it sells and its price history. This replaces the Prices page and the selling part of Deals.
